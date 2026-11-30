@@ -80,15 +80,15 @@ Marketplace móvel que liga clientes a prestadores de serviços informais (bisca
 
 **Depois da 2.ª entrega: API publicada num servidor, app integrada com todos os fluxos principais e painel de administração.**
 
-- **App Flutter (v3):** ecrãs do cliente e do prestador ligados à API publicada, com fotos reais (câmara e galeria) no pedido, na verificação de identidade, nas reclamações e no chat; alteração de preço com aprovação; meio de pagamento; conta (dados, foto, moradas, favoritos, apagar conta); notificações que abrem o ecrã certo; atualização automática dos ecrãs abertos. 777 testes automáticos.
+- **App Flutter (v3):** ecrãs do cliente e do prestador ligados à API publicada, com fotos reais (câmara e galeria) no pedido, na verificação de identidade, nas reclamações e no chat; alteração de preço com aprovação; meio de pagamento; conta (dados, foto, moradas, favoritos, apagar conta); notificações que abrem o ecrã certo; atualização automática dos ecrãs abertos; leitura do QR do cliente com a câmara; GPS nas moradas e no mapa ("Centrar no meu local"); o profissional gere a galeria de trabalhos e o horário semanal. 806 testes automáticos.
 - **API REST** (Node.js, Express 5, TypeScript): publicada em <https://api.kisalu.malavo.tech/api>, documentada em formato bocoup e no Swagger. Inclui os endpoints do painel de administração e a entrada do admin com email e senha. 120 testes automáticos.
 - **Painel de administração** (Angular 21): aprovar verificações de identidade, acompanhar reclamações, gerir contas, categorias e perguntas frequentes. 111 testes automáticos. Ver [painel-admin.md](Kisalu_Express/04_Documentacao_Tecnica/painel-admin.md).
 - **Base de dados** MySQL 8 num servidor remoto, com `create`, `populate` e `queries` separados, triggers e vistas. A API cria a base e aplica as migrations sozinha no arranque.
 - **QA ponta a ponta** contra a API real: 154 verificações, 0 falhas. O teste encontrou e corrigiu falhas (avaliar, confirmação com dois serviços ativos, recusar e editar pedidos, sessão guardada, validação do telemóvel angolano, documentos de identidade privados). Detalhe em [testes-qa.md](Kisalu_Express/06_Dados_Investigacao/testes-qa.md).
 - **Matemática Discreta:** estatística das avaliações (média, mediana, desvio padrão, intervalo de confiança, média bayesiana) e simulação de Monte Carlo da probabilidade de chegar a tempo. Ver [matematica.md](Kisalu_Express/04_Documentacao_Tecnica/matematica.md).
-- **Em falta para a 3.ª entrega:** leitor de QR Code com a câmara, notificações push, GPS (moradas e "Centrar no meu local"), o profissional gerir a galeria e o horário, manual de utilizador, póster, vídeos e app instalada num telemóvel.
+- **Em falta para a 3.ª entrega:** notificações push (precisa de um projeto Firebase; até lá chegam por atualização automática), testes da câmara e do GPS num telemóvel real, manual de utilizador, póster, vídeos e testes de usabilidade.
 
-Planeamento no [GitHub Projects](https://github.com/orgs/Eng-Infomatica-IADE/projects/1) (34 concluídas, 1 em curso, 9 por fazer). Documentação técnica em [Kisalu_Express/04_Documentacao_Tecnica](Kisalu_Express/04_Documentacao_Tecnica/README.md).
+Planeamento no [GitHub Projects](https://github.com/orgs/Eng-Infomatica-IADE/projects/1) (36 concluídas, 2 em curso, 6 por fazer). Documentação técnica em [Kisalu_Express/04_Documentacao_Tecnica](Kisalu_Express/04_Documentacao_Tecnica/README.md).
 
 ## Mockups
 

@@ -72,8 +72,9 @@ Todas as correções foram repetidas e confirmadas no browser contra a API real.
 | Problemas | Reportar antes e depois de confirmar | E2E |
 | Conversas e notificações | Listar, enviar, marcar como lida | E2E |
 | Segurança e privacidade | Token JWT, documentos privados, validação de entrada | E2E (erros 400/401/404) |
-| Câmara, push, GPS em tempo real, favoritos | Não implementados | 3.ª entrega |
+| QR pela câmara, GPS, galeria e horário do profissional | Implementados depois da 2.ª entrega | Testes automáticos da app e pedidos contra a API local; falta experimentar num telemóvel |
+| Notificações push | Não implementadas | 3.ª entrega |
 
 ## Limitações
 
-Os testes não substituem os testes de usabilidade com utilizadores, previstos para a 3.ª entrega, nem validam a app num telemóvel físico. A leitura do QR com a câmara, as notificações push e o GPS ainda não estão integrados, por isso não foram testados.
+Os testes não substituem os testes de usabilidade com utilizadores, previstos para a 3.ª entrega, nem validam a app num telemóvel físico. A leitura do QR com a câmara e o GPS têm testes automáticos, mas ainda não foram experimentados num telemóvel; as notificações push ainda não estão integradas.

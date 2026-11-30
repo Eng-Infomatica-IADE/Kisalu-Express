@@ -44,7 +44,7 @@ app/lib/
     └── controllers/          → CONTROLLER: <nome>_controller.dart, ChangeNotifier com estado de UI e ações
 ```
 
-Funcionalidades: `autenticacao` (01) · `inicio` (02) · `profissional` (03) · `pedidos` (04, 07, 08) · `confirmacao_qr` (05, 09) · `avaliacao` (06) · `novo_pedido` (10) · `conversas` e `perfil` (placeholders) · `trabalho` (detalhe do trabalho do profissional) · `notificacoes` · `ajuda` · `conta` (Os meus dados, Moradas, Favoritos, Privacidade — a partir do Perfil, fora do Figma) · `dev` (galeria de ecrãs).
+Funcionalidades: `autenticacao` (01) · `inicio` (02) · `profissional` (03) · `pedidos` (04, 07, 08) · `confirmacao_qr` (05, 09) · `avaliacao` (06) · `novo_pedido` (10) · `conversas` e `perfil` (placeholders) · `trabalho` (detalhe do trabalho do profissional) · `notificacoes` · `ajuda` · `conta` (Os meus dados, Moradas, Favoritos, Privacidade — a partir do Perfil, fora do Figma) · `area_profissional` (Os meus trabalhos e Horário de trabalho, só do profissional) · `dev` (galeria de ecrãs).
 
 ### Regras de dependência
 - `views` → `controllers` → `data/repositories` → `models`. Nunca o contrário.
@@ -77,6 +77,8 @@ Funcionalidades: `autenticacao` (01) · `inicio` (02) · `profissional` (03) · 
 | `image_picker` | câmara/galeria para as fotos do pedido, da reclamação e da verificação de identidade (`services/seletor_fotos.dart`; na web abre o seletor de ficheiros). Reduz a 1280 px / JPEG 80 % antes de enviar |
 | `http_parser` | `MediaType` dos ficheiros em `multipart/form-data` (já vinha com o `http`) |
 | `url_launcher` | "Ligar" ao cliente no detalhe do trabalho (`services/chamadas.dart`, `tel:`; RNF10) |
+| `mobile_scanner` | ler o QR do cliente com a câmara no ecrã 16 (`features/confirmacao_profissional/views/ler_qr_camara_view.dart`); o código de 6 dígitos continua como alternativa |
+| `geolocator` | GPS: "Usar a minha localização" nas moradas e "Centrar no meu local" no mapa (`services/localizador.dart`; simulado em Talatona nos dados fictícios e nos testes) |
 
 Não adicionar pacotes sem necessidade clara (RM03: app leve).
 

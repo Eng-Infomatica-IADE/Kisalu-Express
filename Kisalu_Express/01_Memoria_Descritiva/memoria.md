@@ -57,7 +57,7 @@ Figma (mockups e protótipo); Google Forms (questionário); Android Studio e Vis
 
 ### iii. Tecnologias utilizadas
 
-Flutter e Dart (Provider, go_router); Node.js, Express 5 e TypeScript; MySQL 8 num servidor remoto; Angular 21 no painel de administração; Docker e Nginx na publicação; autenticação por código SMS (simulado), JSON Web Tokens e, para o admin, email e senha; geração de QR Code; câmara e galeria para fotografias; mapa. A leitura do QR Code com a câmara, o GPS e as notificações push ficam para a 3.ª entrega.
+Flutter e Dart (Provider, go_router); Node.js, Express 5 e TypeScript; MySQL 8 num servidor remoto; Angular 21 no painel de administração; Docker e Nginx na publicação; autenticação por código SMS (simulado), JSON Web Tokens e, para o admin, email e senha; geração de QR Code; câmara e galeria para fotografias; leitura do QR Code com a câmara (mobile_scanner); GPS (geolocator) nas moradas e no mapa. As notificações push ficam para a 3.ª entrega.
 
 ### iv. Estrutura da equipa
 
@@ -119,7 +119,7 @@ O código está em três repositórios: [Kisalu-Express](https://github.com/Eng-
 
 - Pagamentos reais integrados ficam fora do âmbito; o valor é combinado na app e pago diretamente ao profissional.
 - A verificação de identidade dos profissionais é simulada com dados fictícios e o SMS é simulado (o código aparece no terminal do servidor).
-- A leitura do QR Code com a câmara, as notificações push e o GPS ainda não estão integrados; a app corre, para já, no browser e no emulador, ligada à API publicada.
+- As notificações push ainda não estão integradas (precisam de um projeto Firebase); as notificações chegam por atualização automática com a app aberta. A câmara e o GPS já estão na app, mas ainda não foram experimentados num telemóvel real.
 - A pesquisa tem 8 participantes, numa amostra urbana e qualificada, e só um profissional respondeu ao bloco próprio (nota de 1 em 5 à app). A adesão dos profissionais é o maior risco e tem de ser validada.
 - A simulação de Monte Carlo usa parâmetros de velocidade e atraso assumidos, ainda não calibrados com dados reais.
 
@@ -127,7 +127,7 @@ O código está em três repositórios: [Kisalu-Express](https://github.com/Eng-
 
 3.ª entrega:
 
-- Leitor de QR Code com a câmara, notificações push, GPS nas moradas e no mapa, e o profissional gerir a galeria e o horário.
+- Notificações push (Firebase Cloud Messaging) e testes da câmara e do GPS num telemóvel real.
 - App instalada num telemóvel real e testes de usabilidade com utilizadores.
 - Manual de utilizador, póster, vídeo de demonstração e vídeo de apresentação.
 

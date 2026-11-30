@@ -197,12 +197,18 @@ Os caminhos são relativos a `/api`. Os endpoints com rota literal (`/profission
 | `trabalhoPorConfirmar` | `GET /pedidos/por-confirmar` → `{pedido_id, servico, cliente, valor}` ou `null` (o mais recente) | sim (profissional) |
 | `trabalhosPorConfirmar` | `GET /pedidos/por-confirmar/lista` → `[{pedido_id, servico, cliente, valor}]` | sim (profissional) |
 | `confirmarServicoComCodigo` | `POST /pedidos/confirmar` `{codigo, metodo_pagamento: 'dinheiro'}` → ComprovativoJSON; a API encontra o pedido pelo código (secção 6) | sim (profissional) |
+| `confirmarServicoComQr` | `POST /pedidos/confirmar` `{token_qr, metodo_pagamento}` (texto lido do QR do cliente pela câmara) → ComprovativoJSON | sim (profissional) |
+| `minhaGaleria` · `meuHorario` | `GET /eu` (id) → `GET /profissionais/:id` → `trabalhos_feitos` · `disponibilidade` | sim (profissional) |
+| `adicionarFotosGaleria` | `POST /profissionais/eu/trabalhos` multipart `fotos` (1–5) + `legenda?` | sim (profissional) |
+| `removerFotoGaleria` | `DELETE /profissionais/eu/trabalhos/:id` | sim (profissional) |
+| `guardarHorario` | `PUT /profissionais/eu/disponibilidade` `{horarios:[{dia_semana 1–7, hora_inicio, hora_fim}]}` | sim (profissional) |
 | `servicoConfirmado(id)` | `GET /pedidos/:id/comprovativo` | sim |
 | `conversas` | `GET /conversas` → `[ConversaJSON]` | sim |
 | `conversa(id)` | `GET /conversas/:id` → ConversaJSON (não marca como lida) | sim |
 | `enviarMensagem` | `POST /conversas/:id/mensagens` `{texto}` (até 1000) → MensagemJSON | sim |
 | `marcarConversaLida` | `POST /conversas/:id/lida` | sim |
 | `pinsMapa` | `GET /profissionais/mapa?raio_km=5` → `[{x, y, profissional}]` | sim |
+| `pinsMapaEm` | `GET /profissionais/mapa?raio_km=5&lat=&lng=` ("Centrar no meu local", posição GPS) | sim |
 
 Alguns métodos não chamam a API:
 
