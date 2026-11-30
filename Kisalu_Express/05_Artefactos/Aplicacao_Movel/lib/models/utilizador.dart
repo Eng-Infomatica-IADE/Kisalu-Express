@@ -25,6 +25,8 @@ class Utilizador {
     this.moradasGuardadas = 0,
     this.favoritos = 0,
     this.registoProfissionalCompleto = true,
+    this.fotoUrl,
+    this.email,
   });
 
   /// EuJSON (`GET /eu`). Uma conta nova pode ainda não ter nome.
@@ -42,6 +44,8 @@ class Utilizador {
       registoProfissionalCompleto: JsonLeitura.booleano(
         profissional?['registo_completo'],
       ),
+      fotoUrl: JsonLeitura.fotoUrl(j['foto_url']),
+      email: JsonLeitura.textoOuNull(j['email']),
     );
   }
 
@@ -66,4 +70,10 @@ class Utilizador {
   /// Já fez o registo de profissional (ecrãs 12 e 13). Sem ele, "Mudar para
   /// profissional" abre o registo em vez do painel vazio.
   final bool registoProfissionalCompleto;
+
+  /// Foto de perfil (URL completo); null → iniciais.
+  final String? fotoUrl;
+
+  /// Email opcional da conta.
+  final String? email;
 }

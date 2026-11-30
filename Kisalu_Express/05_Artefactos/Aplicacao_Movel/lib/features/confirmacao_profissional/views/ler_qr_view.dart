@@ -9,6 +9,7 @@ import '../../../core/theme/k_tokens.dart';
 import '../../../core/utils/k_format.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/kisalu_repository.dart';
+import '../../../models/comprovativo.dart';
 import '../controllers/ler_qr_controller.dart';
 import '../widgets/visor_qr.dart';
 
@@ -203,6 +204,27 @@ class _CartaoCodigoState extends State<_CartaoCodigo> {
             ],
             onChanged: (_) => c.aoEscrever(),
             onSubmitted: (_) => _confirmar(),
+          ),
+          const SizedBox(height: K.s12),
+          // F-01n: fora do Figma; o comprovativo mostra o meio (RF14).
+          Text(
+            'Como pagou o cliente?',
+            style: Theme.of(context).textTheme.bodyMedium!
+                .copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: K.s4),
+          Wrap(
+            spacing: K.s8,
+            children: [
+              for (final m in MeioPagamento.values)
+                KChip(
+                  rotulo: m.rotulo,
+                  variante: KChipVariante.filtro,
+                  compacto: true,
+                  selecionado: c.meio == m,
+                  onSelecionar: (_) => c.escolherMeio(m),
+                ),
+            ],
           ),
           const SizedBox(height: K.s8 + 2),
           KPrimaryButton(

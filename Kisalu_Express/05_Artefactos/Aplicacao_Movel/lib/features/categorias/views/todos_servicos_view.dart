@@ -65,7 +65,7 @@ class _Conteudo extends StatelessWidget {
                 ),
                 sucesso: (context, _) {
                   final categorias = c.filtradas;
-                  if (categorias.isEmpty) {
+                  if (categorias.isEmpty && c.profissionais.isEmpty) {
                     return SingleChildScrollView(
                       padding: EdgeInsets.symmetric(
                         horizontal: margem + K.s16,
@@ -89,12 +89,28 @@ class _Conteudo extends StatelessWidget {
                   return SingleChildScrollView(
                     padding: const EdgeInsets.fromLTRB(K.s24, 0, K.s24, K.s24),
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        KGrelhaCategorias(
-                          categorias: categorias,
-                          onSelecionar: (_) =>
-                              context.push(AppRoutes.novoPedidoInicio),
-                        ),
+                        if (categorias.isNotEmpty)
+                          KGrelhaCategorias(
+                            categorias: categorias,
+                            onSelecionar: (_) =>
+                                context.push(AppRoutes.novoPedidoInicio),
+                          ),
+                        // F-01m (fora do Figma): profissionais com o termo.
+                        if (c.profissionais.isNotEmpty) ...[
+                          const SizedBox(height: K.s16),
+                          const KSecaoTitulo(titulo: 'Profissionais'),
+                          const SizedBox(height: K.s8),
+                          for (final p in c.profissionais) ...[
+                            KCartaoProfissional(
+                              profissional: p,
+                              onAbrir: () =>
+                                  context.push(AppRoutes.profissional(p.id)),
+                            ),
+                            const SizedBox(height: K.s16),
+                          ],
+                        ],
                         const SizedBox(height: K.s24),
                         const _NaoEncontra(),
                       ],

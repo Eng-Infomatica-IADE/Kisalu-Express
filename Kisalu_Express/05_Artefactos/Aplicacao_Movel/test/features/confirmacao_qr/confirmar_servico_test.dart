@@ -12,6 +12,7 @@ import 'package:kisalu_express/features/confirmacao_qr/views/confirmar_servico_v
 import 'package:kisalu_express/models/estado_pedido.dart';
 import 'package:kisalu_express/models/pedido.dart';
 import 'package:kisalu_express/models/resultado_reporte.dart';
+import 'package:kisalu_express/models/foto_escolhida.dart';
 import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -19,8 +20,9 @@ class _SemLigacao extends MockKisaluRepository {
   @override
   Future<ResultadoReporte> reportarProblema(
     String pedidoId,
-    String descricao,
-  ) async => throw const SemRedeException();
+    String descricao, {
+    FotoEscolhida? foto,
+  }) async => throw const SemRedeException();
 }
 
 /// Como a API real: sem atalho de demonstração, e o profissional confirma

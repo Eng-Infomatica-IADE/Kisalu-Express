@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../core/state/estado_ui.dart';
+import '../../../core/state/sondagem.dart';
 import '../../../data/repositories/kisalu_repository.dart';
 import '../../../models/categoria.dart';
 import '../../../models/profissional.dart';
@@ -30,7 +31,32 @@ class InicioDados {
 }
 
 class InicioController extends ChangeNotifier {
-  InicioController(this._repositorio, {required this.saudacaoPara});
+  InicioController(this._repositorio, {required this.saudacaoPara}) {
+    _sino = Sondagem.para(_repositorio, intervaloSino, _lerSino)..iniciar();
+  }
+
+  /// Ponto vermelho do sino (FRONTEND.md, secção 8).
+  static const intervaloSino = Duration(seconds: 60);
+  late final Sondagem _sino;
+
+  Future<void> _lerSino() async {
+    final atual = estado;
+    if (atual is! Sucesso<InicioDados>) return;
+    final n = await _naoLidas();
+    if (n == atual.dados.naoLidas) return;
+    final d = atual.dados;
+    _definir(
+      () => estado = Sucesso(
+        InicioDados(
+          utilizador: d.utilizador,
+          saudacao: d.saudacao,
+          categorias: d.categorias,
+          profissionais: d.profissionais,
+          naoLidas: n,
+        ),
+      ),
+    );
+  }
 
   final KisaluRepository _repositorio;
 
@@ -100,6 +126,7 @@ class InicioController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _sino.parar();
     _terminado = true;
     super.dispose();
   }

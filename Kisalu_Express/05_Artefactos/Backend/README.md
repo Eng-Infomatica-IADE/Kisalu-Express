@@ -10,33 +10,30 @@ Precisa de **Node.js 20+** e **MySQL 8** (ou MariaDB 10.6+).
 ```bash
 npm install
 cp .env.example .env          # preencha DB_USER, DB_PASSWORD e JWT_SECRET
-npm run db:reset              # cria a base kisalu_express: create.sql + populate.sql
 npm run dev                   # http://localhost:3000/api
 ```
+
+Ao arrancar, a API cria a base `DB_NAME` se ela não existir e aplica as migrations em falta (o esquema do `create.sql`, os dados de exemplo do `populate.sql` fora de produção e os ficheiros de `database/migrations/`). Veja `database/migrations/README.md`. Para apagar tudo e recomeçar: `npm run db:reset`.
 
 Abra **http://localhost:3000/docs** para ver e testar todos os endpoints no Swagger.
 
 ### Com Docker
 
-Só precisa do **Docker**. O MySQL corre num contentor e, no primeiro arranque, corre `database/create.sql` e depois `database/populate.sql`.
+Só precisa do **Docker**. O contentor corre só a API; a base de dados é **remota** e os dados de ligação (`DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`) vêm do `.env`. A API cria a base e as tabelas sozinha no arranque (o utilizador do MySQL precisa de permissão para `CREATE DATABASE`).
 
 ```bash
-cp .env.example .env          # defina DB_PASSWORD (obrigatória) e JWT_SECRET
+cp .env.example .env          # defina os dados da base remota e JWT_SECRET
 docker compose up -d --build  # API em http://localhost:3000/api
 ```
 
 | Comando | O que faz |
 | --- | --- |
 | `docker compose logs -f api` | Ver os logs da API |
-| `docker compose down` | Parar (os dados ficam guardados) |
-| `docker compose down -v` | Parar e apagar a base, os uploads e as imagens privadas (o próximo `up` recria os dados de exemplo) |
+| `docker compose down` | Parar |
+| `docker compose down -v` | Parar e apagar os uploads e as imagens privadas (a base remota não é tocada) |
 | `docker compose up -d --build` | Reconstruir depois de mudar o código |
 
-O MySQL do contentor fica acessível no seu computador na porta **3307** (mude com `DB_HOST_PORT` no `.env`).
-
-Os emails enviados pela API (códigos de entrada) aparecem no **Mailpit**: http://localhost:8025.
-
-Também pode correr só o MySQL no Docker e a API com `npm run dev`: `docker compose up -d db` e, no `.env`, `DB_PORT=3307`.
+Os emails (códigos de entrada) são enviados pelo servidor SMTP definido no `.env` (`SMTP_HOST`, `SMTP_USER`, ...). Sem `SMTP_HOST`, o código só aparece nos logs da API.
 
 ### Entrar e criar conta (desenvolvimento)
 
@@ -62,6 +59,10 @@ Utilizadores de exemplo (dados fictícios, iguais ao mock da app):
 | +244923000005 a 09 | paulo@, ana.cardoso@, carlos@, nuno@, helder@exemplo.com | Paulo Neto, Ana Cardoso, Carlos Dias, Nuno Ferreira, Hélder Tavares | profissionais |
 | +244923000010 a 14 | (ver `populate.sql`) | Maria Sebastião, Pedro Kiluange, Ana Paulo, Rui Bento, Teresa Mbala | clientes |
 | +244923000099 | admin@exemplo.com | Administrador Kisalu | admin |
+
+**Conta de admin pelo `.env`:** defina `ADMIN_TELEMOVEL` (obrigatório), `ADMIN_EMAIL` e `ADMIN_NOME`. No arranque, a API cria essa conta como admin ou, se o telemóvel ou o email já tiverem conta, passa-a a admin. Funciona também em produção (onde não há dados de exemplo). Retirar as variáveis não tira o perfil de admin a quem já o tem.
+
+**Entrada do admin com email e senha:** defina também `ADMIN_SENHA` (mínimo 12 caracteres; a API guarda só o hash scrypt) e entre com `POST /api/auth/admin/login` e `{ "email", "senha" }`, sem código por email nem SMS. Só contas de admin entram; qualquer falha devolve o mesmo `401 CREDENCIAIS_INVALIDAS`. Após `ADMIN_MAX_TENTATIVAS` (5) tentativas erradas em 15 minutos para o mesmo email, devolve `429`. A sessão dura `ADMIN_SESSAO_HORAS` (12). Para mudar a senha, altere `ADMIN_SENHA` e reinicie a API; vazio mantém a senha guardada. O admin pode continuar a entrar pelo código do email ou por SMS.
 
 Em desenvolvimento, `CODIGO_QR_FIXO_DEV=482173` faz com que o código alternativo ao QR seja sempre 482173 (útil para demonstrar o ecrã 16). Se o mesmo profissional tiver vários serviços por confirmar, `POST /pedidos/confirmar` confirma o que o cliente abriu no ecrã do QR mais recentemente.
 
@@ -170,6 +171,7 @@ Base: `/api`. "Token" indica se o endpoint precisa de `Authorization: Bearer <to
 | POST | `/auth/sms/verificar` | Entrar ou criar conta com o código do SMS (ecrã 11) | — |
 | POST | `/auth/codigo/pedir` | Enviar código de entrada por email (RF01) | — |
 | POST | `/auth/codigo/verificar` | Entrar ou criar conta com o código do email (RF01) | — |
+| POST | `/auth/admin/login` | Entrar no painel de administração com email e senha | — |
 | POST | `/auth/sair` | Terminar a sessão neste dispositivo | sim |
 | GET | `/eu` | Dados da minha conta (EuJSON) | sim |
 | PUT | `/eu/perfil-ativo` | Mudar para cliente ou para profissional (ecrã 20) | sim |
@@ -287,10 +289,20 @@ Base: `/api`. "Token" indica se o endpoint precisa de `Authorization: Bearer <to
 
 | Método | Caminho | O que faz | Token |
 | --- | --- | --- | --- |
-| GET | `/admin/verificacoes` | Pedidos de verificação de identidade | sim |
+| GET | `/admin/resumo` | Números para o início do painel (verificações, reclamações, contas, pedidos, serviços do mês) | sim |
+| GET | `/admin/verificacoes` | Pedidos de verificação de identidade (`estado`, `q`, `ordem`; total em `X-Total-Count`) | sim |
+| GET | `/admin/verificacoes/{id}` | Uma verificação de identidade | sim |
 | GET | `/admin/verificacoes/{id}/documento` e `/selfie` | Ver o documento ou a fotografia do rosto (imagem) | sim |
 | POST | `/admin/verificacoes/{id}/decidir` | Aprovar ou rejeitar verificação (atribui o selo Verificado) | sim |
-| GET | `/admin/reclamacoes` | Reclamações para acompanhar (RF11) | sim |
+| GET | `/admin/reclamacoes` | Reclamações para acompanhar (RF11) (`estado`, `tipo`, `fora_do_prazo`, `q`, `ordem`; total em `X-Total-Count`) | sim |
+| GET | `/admin/reclamacoes/{id}` | Uma reclamação, com o cliente e o profissional do pedido | sim |
 | GET | `/admin/reclamacoes/{id}/foto` | Ver a foto junta a uma reclamação (imagem) | sim |
 | PATCH | `/admin/reclamacoes/{id}` | Atualizar o estado de uma reclamação | sim |
+| GET | `/admin/utilizadores` | Pesquisar contas (`q`, `tipo_perfil`, `ativo`, `verificado`; total em `X-Total-Count`) | sim |
+| GET | `/admin/utilizadores/{id}` | Ficha de uma conta, com a atividade | sim |
+| PATCH | `/admin/utilizadores/{id}` | Desativar (termina as sessões) ou reativar uma conta | sim |
+| GET / POST | `/admin/categorias` | Todas as categorias (também inativas) / criar | sim |
+| PATCH / DELETE | `/admin/categorias/{id}` | Editar ou desativar / apagar (só sem uso) | sim |
+| GET / POST | `/admin/perguntas` | Todas as perguntas frequentes / criar | sim |
+| PATCH / DELETE | `/admin/perguntas/{id}` | Editar ou esconder / apagar | sim |
 

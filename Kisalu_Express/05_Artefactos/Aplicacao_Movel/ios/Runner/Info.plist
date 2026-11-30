@@ -66,5 +66,9 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>A Kisalu usa a câmara para fotografar o problema, o documento de identidade e o rosto.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>A Kisalu abre a galeria para escolher fotos do problema.</string>
 </dict>
 </plist>

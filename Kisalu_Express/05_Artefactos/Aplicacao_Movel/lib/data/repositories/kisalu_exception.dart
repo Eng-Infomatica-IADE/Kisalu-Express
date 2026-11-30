@@ -36,8 +36,24 @@ class NaoEncontradoException extends KisaluException {
 }
 
 /// Regra de negócio recusada: a [mensagem] é a do catálogo para o caso.
+/// Com `DADOS_INVALIDOS`, [campos] traz a mensagem de cada campo do JSON
+/// (`{'titulo': 'Dê um título curto…'}`) para a pôr debaixo do campo certo.
 class ValidacaoException extends KisaluException {
-  const ValidacaoException(super.mensagem);
+  const ValidacaoException(
+    super.mensagem, {
+    this.codigo,
+    this.campos = const {},
+  });
+
+  /// `data.codigo` da API (`DADOS_INVALIDOS`, `CODIGO_ERRADO`…), se veio.
+  final String? codigo;
+  final Map<String, String> campos;
+}
+
+/// 409: o estado mudou entretanto (proposta já respondida, pedido fechado…).
+/// O ecrã mostra a [mensagem] e volta a ler os dados.
+class ConflitoException extends ValidacaoException {
+  const ConflitoException(super.mensagem, {super.codigo});
 }
 
 class ServidorException extends KisaluException {

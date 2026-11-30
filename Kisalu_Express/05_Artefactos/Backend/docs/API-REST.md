@@ -2,7 +2,7 @@
 
 > Gerado automaticamente por `npm run docs:api` (`scripts/gerar-docs-api.ts`) a partir da especificação OpenAPI. Não editar à mão: alterar as rotas em `src/modules/**` e voltar a gerar.
 
-Formato baseado em [bocoup/api-docs-template](https://github.com/bocoup/api-docs-template). Versão da API: 1.0.0. Total: **82 endpoints** em 10 grupos.
+Formato baseado em [bocoup/api-docs-template](https://github.com/bocoup/api-docs-template). Versão da API: 1.0.0. Total: **97 endpoints** em 10 grupos.
 
 * **Base URL:** `http://localhost:3000/api`
 * **Swagger interativo:** `http://localhost:3000/docs` · **OpenAPI JSON:** `http://localhost:3000/docs.json`
@@ -64,11 +64,12 @@ Nos blocos abaixo, o corpo de sucesso mostra o envelope; o conteúdo exato de `d
 
 ## Índice
 
-* [Autenticação e conta](#autenticacao-e-conta) (10)
+* [Autenticação e conta](#autenticacao-e-conta) (11)
   * `POST /api/auth/sms/pedir` — Enviar código de entrada por SMS (RF01)
   * `POST /api/auth/sms/verificar` — Entrar ou criar conta com o código do SMS (RF01)
   * `POST /api/auth/codigo/pedir` — Enviar código de entrada por email (RF01)
   * `POST /api/auth/codigo/verificar` — Entrar ou criar conta com o código do email (RF01)
+  * `POST /api/auth/admin/login` — Entrar no painel de administração com email e senha
   * `POST /api/auth/sair` — Terminar a sessão neste dispositivo
   * `GET /api/eu` — Dados da minha conta (EuJSON)
   * `PATCH /api/eu` — Atualizar nome, telemóvel, email ou token de push
@@ -149,13 +150,27 @@ Nos blocos abaixo, o corpo de sucesso mostra o envelope; o conteúdo exato de `d
   * `GET /api/notificacoes` — As minhas notificações
   * `POST /api/notificacoes/{id}/lida` — Marcar notificação como lida
   * `POST /api/notificacoes/lidas` — Marcar todas como lidas
-* [Administração](#administracao) (6)
+* [Administração](#administracao) (20)
+  * `GET /api/admin/resumo` — Números para o início do painel de administração
   * `GET /api/admin/verificacoes` — Pedidos de verificação de identidade
+  * `GET /api/admin/verificacoes/{id}` — Uma verificação de identidade
   * `GET /api/admin/verificacoes/{id}/{ficheiro}` — Ver o documento de identidade ou a fotografia do rosto (só admin)
   * `POST /api/admin/verificacoes/{id}/decidir` — Aprovar ou rejeitar verificação (atribui o selo Verificado)
   * `GET /api/admin/reclamacoes` — Reclamações para acompanhar (RF11)
-  * `GET /api/admin/reclamacoes/{id}/foto` — Ver a foto junta a uma reclamação (só admin)
+  * `GET /api/admin/reclamacoes/{id}` — Uma reclamação, com o cliente e o profissional do pedido
   * `PATCH /api/admin/reclamacoes/{id}` — Atualizar o estado de uma reclamação
+  * `GET /api/admin/reclamacoes/{id}/foto` — Ver a foto junta a uma reclamação (só admin)
+  * `GET /api/admin/utilizadores` — Pesquisar contas
+  * `GET /api/admin/utilizadores/{id}` — Ficha de uma conta
+  * `PATCH /api/admin/utilizadores/{id}` — Desativar ou reativar uma conta
+  * `GET /api/admin/categorias` — Todas as categorias, incluindo as inativas
+  * `POST /api/admin/categorias` — Criar categoria
+  * `PATCH /api/admin/categorias/{id}` — Editar categoria (ou desativar com ativa: false)
+  * `DELETE /api/admin/categorias/{id}` — Apagar categoria sem uso
+  * `GET /api/admin/perguntas` — Todas as perguntas frequentes, incluindo as inativas
+  * `POST /api/admin/perguntas` — Criar pergunta frequente
+  * `PATCH /api/admin/perguntas/{id}` — Editar pergunta frequente (ou esconder com ativa: false)
+  * `DELETE /api/admin/perguntas/{id}` — Apagar pergunta frequente
 
 ## Autenticação e conta
 
@@ -526,6 +541,95 @@ Nos blocos abaixo, o corpo de sucesso mostra o envelope; o conteúdo exato de `d
 * **Notes**
 
   Se o email ainda não tem conta, envie também nome, telemovel, tipo_perfil e aceita_privacidade para criar a conta. Sem esses dados devolve 400 REGISTO_INCOMPLETO (a app mostra o passo de registo). O código só é gasto quando a entrada é concluída. Rota pública.
+
+---
+
+#### Entrar no painel de administração com email e senha
+
+* **Title**
+
+  Entrar no painel de administração com email e senha
+
+* **URL**
+
+  `/api/auth/admin/login`
+
+* **Method**
+
+  `POST`
+
+* **Autenticação**
+
+  Pública (não precisa de token).
+
+* **URL Params**
+
+  **Required:**
+
+  Nenhum.
+
+  **Optional:**
+
+  Nenhum.
+
+* **Data Params**
+
+  Formato: `application/json`
+
+  | Campo | Tipo | Obrigatório | Descrição |
+  |---|---|---|---|
+  | `email` | string | sim |  |
+  | `senha` | string (mín. 1 car., máx. 200 car.) | sim |  |
+  | `dispositivo` | string (máx. 100 car.) | não |  |
+
+  ```json
+  {
+    "email": "maria@exemplo.com",
+    "senha": "uma-senha-longa-e-secreta",
+    "dispositivo": "Painel admin (Chrome)"
+  }
+  ```
+
+* **Success Response**
+
+  * **Code:** 200  
+  * **Content:**
+
+    ```json
+    {
+      "title": "Sucesso",
+      "status": 200,
+      "detail": "Pedido processado.",
+      "instance": "/api/auth/admin/login",
+      "data": "<conteúdo específico do endpoint>"
+    }
+    ```
+
+* **Error Response**
+
+  * **Code:** 400 — Dados inválidos  
+    **Content:** `{ "title": "Dados inválidos", "status": 400, "detail": "…", "instance": "/api/auth/admin/login", "data": { "codigo": "VALIDACAO" } }`
+
+  * **Code:** 404 — Não encontrado  
+    **Content:** `{ "title": "Não encontrado", "status": 404, "detail": "…", "instance": "/api/auth/admin/login", "data": { "codigo": "NAO_ENCONTRADO" } }`
+
+  * **Code:** 409 — Conflito  
+    **Content:** `{ "title": "Conflito", "status": 409, "detail": "…", "instance": "/api/auth/admin/login", "data": { "codigo": "CONFLITO" } }`
+
+  * **Code:** 422 — Regra de negócio violada  
+    **Content:** `{ "title": "Regra de negócio violada", "status": 422, "detail": "…", "instance": "/api/auth/admin/login", "data": { "codigo": "REGRA_NEGOCIO" } }`
+
+* **Sample Call**
+
+  ```bash
+  curl -X POST "http://localhost:3000/api/auth/admin/login" \
+    -H "Content-Type: application/json" \
+    -d '{"email":"maria@exemplo.com","senha":"uma-senha-longa-e-secreta","dispositivo":"Painel admin (Chrome)"}'
+  ```
+
+* **Notes**
+
+  Só para contas de admin com senha definida (ADMIN_SENHA no .env da API). Não envia código por email nem SMS. Qualquer falha (email sem conta, senha errada, conta que não é admin ou está desativada) devolve o mesmo 401 CREDENCIAIS_INVALIDAS. Depois de 5 tentativas erradas em 15 minutos para o mesmo email devolve 429. A sessão dura ADMIN_SESSAO_HORAS (por omissão 12 horas). Rota pública.
 
 ---
 
@@ -6508,6 +6612,80 @@ Nos blocos abaixo, o corpo de sucesso mostra o envelope; o conteúdo exato de `d
 
 ## Administração
 
+#### Números para o início do painel de administração
+
+* **Title**
+
+  Números para o início do painel de administração
+
+* **URL**
+
+  `/api/admin/resumo`
+
+* **Method**
+
+  `GET`
+
+* **Autenticação**
+
+  Obrigatória: cabeçalho `Authorization: Bearer <token>`.
+
+* **URL Params**
+
+  **Required:**
+
+  Nenhum.
+
+  **Optional:**
+
+  Nenhum.
+
+* **Data Params**
+
+  Nenhum.
+
+* **Success Response**
+
+  * **Code:** 200  
+  * **Content:**
+
+    ```json
+    {
+      "title": "Sucesso",
+      "status": 200,
+      "detail": "Pedido processado.",
+      "instance": "/api/admin/resumo",
+      "data": "<conteúdo específico do endpoint>"
+    }
+    ```
+
+* **Error Response**
+
+  * **Code:** 400 — Dados inválidos  
+    **Content:** `{ "title": "Dados inválidos", "status": 400, "detail": "…", "instance": "/api/admin/resumo", "data": { "codigo": "VALIDACAO" } }`
+
+  * **Code:** 401 — Falha na autenticação  
+    **Content:** `{ "title": "Falha na autenticação", "status": 401, "detail": "…", "instance": "/api/admin/resumo", "data": { "codigo": "NAO_AUTENTICADO" } }`
+
+  * **Code:** 403 — Acesso negado  
+    **Content:** `{ "title": "Acesso negado", "status": 403, "detail": "…", "instance": "/api/admin/resumo", "data": { "codigo": "SEM_PERMISSAO" } }`
+
+  * **Code:** 404 — Não encontrado  
+    **Content:** `{ "title": "Não encontrado", "status": 404, "detail": "…", "instance": "/api/admin/resumo", "data": { "codigo": "NAO_ENCONTRADO" } }`
+
+* **Sample Call**
+
+  ```bash
+  curl -X GET "http://localhost:3000/api/admin/resumo" \
+    -H "Authorization: Bearer <token>"
+  ```
+
+* **Notes**
+
+  Verificações pendentes, reclamações por estado (e as abertas há mais de 48 h), contas, profissionais, pedidos por fase e serviços confirmados no mês corrente (UTC).
+
+---
+
 #### Pedidos de verificação de identidade
 
 * **Title**
@@ -6537,6 +6715,8 @@ Nos blocos abaixo, o corpo de sucesso mostra o envelope; o conteúdo exato de `d
   `limit=[integer (mín. 1, máx. 100, omissão 20)]`  
   `offset=[integer (mín. 0, omissão 0, pode ser null)]`  
   `estado=[`pendente` \| `aprovada` \| `rejeitada` (omissão "pendente")]`  
+  `q=[string (máx. 100 car.)]`  
+  `ordem=[`asc` \| `desc` (omissão "asc")]`  
 
 * **Data Params**
 
@@ -6580,7 +6760,81 @@ Nos blocos abaixo, o corpo de sucesso mostra o envelope; o conteúdo exato de `d
 
 * **Notes**
 
-  —
+  Ordenados por submetido_em. q procura no nome, telemóvel, email e número do documento. O total vem no cabeçalho X-Total-Count.
+
+---
+
+#### Uma verificação de identidade
+
+* **Title**
+
+  Uma verificação de identidade
+
+* **URL**
+
+  `/api/admin/verificacoes/{id}`
+
+* **Method**
+
+  `GET`
+
+* **Autenticação**
+
+  Obrigatória: cabeçalho `Authorization: Bearer <token>`.
+
+* **URL Params**
+
+  **Required:**
+
+  `id=[integer (mín. 0)]` (no caminho)  
+
+  **Optional:**
+
+  Nenhum.
+
+* **Data Params**
+
+  Nenhum.
+
+* **Success Response**
+
+  * **Code:** 200  
+  * **Content:**
+
+    ```json
+    {
+      "title": "Sucesso",
+      "status": 200,
+      "detail": "Pedido processado.",
+      "instance": "/api/admin/verificacoes/0",
+      "data": "<conteúdo específico do endpoint>"
+    }
+    ```
+
+* **Error Response**
+
+  * **Code:** 400 — Dados inválidos  
+    **Content:** `{ "title": "Dados inválidos", "status": 400, "detail": "…", "instance": "/api/admin/verificacoes/0", "data": { "codigo": "VALIDACAO" } }`
+
+  * **Code:** 401 — Falha na autenticação  
+    **Content:** `{ "title": "Falha na autenticação", "status": 401, "detail": "…", "instance": "/api/admin/verificacoes/0", "data": { "codigo": "NAO_AUTENTICADO" } }`
+
+  * **Code:** 403 — Acesso negado  
+    **Content:** `{ "title": "Acesso negado", "status": 403, "detail": "…", "instance": "/api/admin/verificacoes/0", "data": { "codigo": "SEM_PERMISSAO" } }`
+
+  * **Code:** 404 — Não encontrado  
+    **Content:** `{ "title": "Não encontrado", "status": 404, "detail": "…", "instance": "/api/admin/verificacoes/0", "data": { "codigo": "NAO_ENCONTRADO" } }`
+
+* **Sample Call**
+
+  ```bash
+  curl -X GET "http://localhost:3000/api/admin/verificacoes/0" \
+    -H "Authorization: Bearer <token>"
+  ```
+
+* **Notes**
+
+  Mesmos campos da lista, mais o estado atual do profissional (verificado, verificado_em).
 
 ---
 
@@ -6782,6 +7036,10 @@ Nos blocos abaixo, o corpo de sucesso mostra o envelope; o conteúdo exato de `d
   `limit=[integer (mín. 1, máx. 100, omissão 20)]`  
   `offset=[integer (mín. 0, omissão 0, pode ser null)]`  
   `estado=[`aberta` \| `em_analise` \| `resolvida` \| `rejeitada`]`  
+  `tipo=[`trabalho_mal_feito` \| `preco_diferente` \| `nao_compareceu` \| `atraso` \| `comportamento` \| `outro`]`  
+  `fora_do_prazo=[`true` \| `false`]`  
+  `q=[string (máx. 100 car.)]`  
+  `ordem=[`asc` \| `desc` (omissão "asc")]`  
 
 * **Data Params**
 
@@ -6825,19 +7083,19 @@ Nos blocos abaixo, o corpo de sucesso mostra o envelope; o conteúdo exato de `d
 
 * **Notes**
 
-  —
+  Ordenadas por criado_em. q procura no título do pedido, na descrição e no nome do autor. fora_do_prazo=true mostra só as abertas há mais de 48 h. O total vem no cabeçalho X-Total-Count.
 
 ---
 
-#### Ver a foto junta a uma reclamação (só admin)
+#### Uma reclamação, com o cliente e o profissional do pedido
 
 * **Title**
 
-  Ver a foto junta a uma reclamação (só admin)
+  Uma reclamação, com o cliente e o profissional do pedido
 
 * **URL**
 
-  `/api/admin/reclamacoes/{id}/foto`
+  `/api/admin/reclamacoes/{id}`
 
 * **Method**
 
@@ -6871,7 +7129,7 @@ Nos blocos abaixo, o corpo de sucesso mostra o envelope; o conteúdo exato de `d
       "title": "Sucesso",
       "status": 200,
       "detail": "Pedido processado.",
-      "instance": "/api/admin/reclamacoes/0/foto",
+      "instance": "/api/admin/reclamacoes/0",
       "data": "<conteúdo específico do endpoint>"
     }
     ```
@@ -6879,27 +7137,27 @@ Nos blocos abaixo, o corpo de sucesso mostra o envelope; o conteúdo exato de `d
 * **Error Response**
 
   * **Code:** 400 — Dados inválidos  
-    **Content:** `{ "title": "Dados inválidos", "status": 400, "detail": "…", "instance": "/api/admin/reclamacoes/0/foto", "data": { "codigo": "VALIDACAO" } }`
+    **Content:** `{ "title": "Dados inválidos", "status": 400, "detail": "…", "instance": "/api/admin/reclamacoes/0", "data": { "codigo": "VALIDACAO" } }`
 
   * **Code:** 401 — Falha na autenticação  
-    **Content:** `{ "title": "Falha na autenticação", "status": 401, "detail": "…", "instance": "/api/admin/reclamacoes/0/foto", "data": { "codigo": "NAO_AUTENTICADO" } }`
+    **Content:** `{ "title": "Falha na autenticação", "status": 401, "detail": "…", "instance": "/api/admin/reclamacoes/0", "data": { "codigo": "NAO_AUTENTICADO" } }`
 
   * **Code:** 403 — Acesso negado  
-    **Content:** `{ "title": "Acesso negado", "status": 403, "detail": "…", "instance": "/api/admin/reclamacoes/0/foto", "data": { "codigo": "SEM_PERMISSAO" } }`
+    **Content:** `{ "title": "Acesso negado", "status": 403, "detail": "…", "instance": "/api/admin/reclamacoes/0", "data": { "codigo": "SEM_PERMISSAO" } }`
 
   * **Code:** 404 — Não encontrado  
-    **Content:** `{ "title": "Não encontrado", "status": 404, "detail": "…", "instance": "/api/admin/reclamacoes/0/foto", "data": { "codigo": "NAO_ENCONTRADO" } }`
+    **Content:** `{ "title": "Não encontrado", "status": 404, "detail": "…", "instance": "/api/admin/reclamacoes/0", "data": { "codigo": "NAO_ENCONTRADO" } }`
 
 * **Sample Call**
 
   ```bash
-  curl -X GET "http://localhost:3000/api/admin/reclamacoes/0/foto" \
+  curl -X GET "http://localhost:3000/api/admin/reclamacoes/0" \
     -H "Authorization: Bearer <token>"
   ```
 
 * **Notes**
 
-  Devolve a imagem JPEG. As fotos das reclamações não estão em /uploads.
+  Mesmos campos da lista, mais estado_pedido, cliente e profissional ({ id, nome, telemovel, email }; profissional é null sem proposta aceite).
 
 ---
 
@@ -6989,6 +7247,1031 @@ Nos blocos abaixo, o corpo de sucesso mostra o envelope; o conteúdo exato de `d
     -H "Authorization: Bearer <token>" \
     -H "Content-Type: application/json" \
     -d '{"estado":"em_analise","resolucao":"texto"}'
+  ```
+
+* **Notes**
+
+  Guarda o admin que fez a alteração (revisto_por). resolvida e rejeitada exigem resolucao.
+
+---
+
+#### Ver a foto junta a uma reclamação (só admin)
+
+* **Title**
+
+  Ver a foto junta a uma reclamação (só admin)
+
+* **URL**
+
+  `/api/admin/reclamacoes/{id}/foto`
+
+* **Method**
+
+  `GET`
+
+* **Autenticação**
+
+  Obrigatória: cabeçalho `Authorization: Bearer <token>`.
+
+* **URL Params**
+
+  **Required:**
+
+  `id=[integer (mín. 0)]` (no caminho)  
+
+  **Optional:**
+
+  Nenhum.
+
+* **Data Params**
+
+  Nenhum.
+
+* **Success Response**
+
+  * **Code:** 200  
+  * **Content:**
+
+    ```json
+    {
+      "title": "Sucesso",
+      "status": 200,
+      "detail": "Pedido processado.",
+      "instance": "/api/admin/reclamacoes/0/foto",
+      "data": "<conteúdo específico do endpoint>"
+    }
+    ```
+
+* **Error Response**
+
+  * **Code:** 400 — Dados inválidos  
+    **Content:** `{ "title": "Dados inválidos", "status": 400, "detail": "…", "instance": "/api/admin/reclamacoes/0/foto", "data": { "codigo": "VALIDACAO" } }`
+
+  * **Code:** 401 — Falha na autenticação  
+    **Content:** `{ "title": "Falha na autenticação", "status": 401, "detail": "…", "instance": "/api/admin/reclamacoes/0/foto", "data": { "codigo": "NAO_AUTENTICADO" } }`
+
+  * **Code:** 403 — Acesso negado  
+    **Content:** `{ "title": "Acesso negado", "status": 403, "detail": "…", "instance": "/api/admin/reclamacoes/0/foto", "data": { "codigo": "SEM_PERMISSAO" } }`
+
+  * **Code:** 404 — Não encontrado  
+    **Content:** `{ "title": "Não encontrado", "status": 404, "detail": "…", "instance": "/api/admin/reclamacoes/0/foto", "data": { "codigo": "NAO_ENCONTRADO" } }`
+
+* **Sample Call**
+
+  ```bash
+  curl -X GET "http://localhost:3000/api/admin/reclamacoes/0/foto" \
+    -H "Authorization: Bearer <token>"
+  ```
+
+* **Notes**
+
+  Devolve a imagem JPEG. As fotos das reclamações não estão em /uploads.
+
+---
+
+#### Pesquisar contas
+
+* **Title**
+
+  Pesquisar contas
+
+* **URL**
+
+  `/api/admin/utilizadores`
+
+* **Method**
+
+  `GET`
+
+* **Autenticação**
+
+  Obrigatória: cabeçalho `Authorization: Bearer <token>`.
+
+* **URL Params**
+
+  **Required:**
+
+  Nenhum.
+
+  **Optional:**
+
+  `limit=[integer (mín. 1, máx. 100, omissão 20)]`  
+  `offset=[integer (mín. 0, omissão 0, pode ser null)]`  
+  `q=[string (máx. 100 car.)]`  
+  `tipo_perfil=[`cliente` \| `profissional` \| `admin`]`  
+  `ativo=[`true` \| `false`]`  
+  `verificado=[`true` \| `false`]`  
+  `ordem=[`asc` \| `desc` (omissão "desc")]`  
+
+* **Data Params**
+
+  Nenhum.
+
+* **Success Response**
+
+  * **Code:** 200  
+  * **Content:**
+
+    ```json
+    {
+      "title": "Sucesso",
+      "status": 200,
+      "detail": "Pedido processado.",
+      "instance": "/api/admin/utilizadores",
+      "data": "<conteúdo específico do endpoint>"
+    }
+    ```
+
+* **Error Response**
+
+  * **Code:** 400 — Dados inválidos  
+    **Content:** `{ "title": "Dados inválidos", "status": 400, "detail": "…", "instance": "/api/admin/utilizadores", "data": { "codigo": "VALIDACAO" } }`
+
+  * **Code:** 401 — Falha na autenticação  
+    **Content:** `{ "title": "Falha na autenticação", "status": 401, "detail": "…", "instance": "/api/admin/utilizadores", "data": { "codigo": "NAO_AUTENTICADO" } }`
+
+  * **Code:** 403 — Acesso negado  
+    **Content:** `{ "title": "Acesso negado", "status": 403, "detail": "…", "instance": "/api/admin/utilizadores", "data": { "codigo": "SEM_PERMISSAO" } }`
+
+  * **Code:** 404 — Não encontrado  
+    **Content:** `{ "title": "Não encontrado", "status": 404, "detail": "…", "instance": "/api/admin/utilizadores", "data": { "codigo": "NAO_ENCONTRADO" } }`
+
+* **Sample Call**
+
+  ```bash
+  curl -X GET "http://localhost:3000/api/admin/utilizadores" \
+    -H "Authorization: Bearer <token>"
+  ```
+
+* **Notes**
+
+  q procura no nome, email e telemóvel. tipo_perfil e ativo filtram. Ordenadas por criado_em (desc = mais recentes primeiro, por omissão). O total vem no cabeçalho X-Total-Count.
+
+---
+
+#### Ficha de uma conta
+
+* **Title**
+
+  Ficha de uma conta
+
+* **URL**
+
+  `/api/admin/utilizadores/{id}`
+
+* **Method**
+
+  `GET`
+
+* **Autenticação**
+
+  Obrigatória: cabeçalho `Authorization: Bearer <token>`.
+
+* **URL Params**
+
+  **Required:**
+
+  `id=[integer (mín. 0)]` (no caminho)  
+
+  **Optional:**
+
+  Nenhum.
+
+* **Data Params**
+
+  Nenhum.
+
+* **Success Response**
+
+  * **Code:** 200  
+  * **Content:**
+
+    ```json
+    {
+      "title": "Sucesso",
+      "status": 200,
+      "detail": "Pedido processado.",
+      "instance": "/api/admin/utilizadores/0",
+      "data": "<conteúdo específico do endpoint>"
+    }
+    ```
+
+* **Error Response**
+
+  * **Code:** 400 — Dados inválidos  
+    **Content:** `{ "title": "Dados inválidos", "status": 400, "detail": "…", "instance": "/api/admin/utilizadores/0", "data": { "codigo": "VALIDACAO" } }`
+
+  * **Code:** 401 — Falha na autenticação  
+    **Content:** `{ "title": "Falha na autenticação", "status": 401, "detail": "…", "instance": "/api/admin/utilizadores/0", "data": { "codigo": "NAO_AUTENTICADO" } }`
+
+  * **Code:** 403 — Acesso negado  
+    **Content:** `{ "title": "Acesso negado", "status": 403, "detail": "…", "instance": "/api/admin/utilizadores/0", "data": { "codigo": "SEM_PERMISSAO" } }`
+
+  * **Code:** 404 — Não encontrado  
+    **Content:** `{ "title": "Não encontrado", "status": 404, "detail": "…", "instance": "/api/admin/utilizadores/0", "data": { "codigo": "NAO_ENCONTRADO" } }`
+
+* **Sample Call**
+
+  ```bash
+  curl -X GET "http://localhost:3000/api/admin/utilizadores/0" \
+    -H "Authorization: Bearer <token>"
+  ```
+
+* **Notes**
+
+  Dados da conta, resumo profissional (se tiver), atividade (pedidos, serviços, reclamações, sessões ativas) e a última verificação.
+
+---
+
+#### Desativar ou reativar uma conta
+
+* **Title**
+
+  Desativar ou reativar uma conta
+
+* **URL**
+
+  `/api/admin/utilizadores/{id}`
+
+* **Method**
+
+  `PATCH`
+
+* **Autenticação**
+
+  Obrigatória: cabeçalho `Authorization: Bearer <token>`.
+
+* **URL Params**
+
+  **Required:**
+
+  `id=[integer (mín. 0)]` (no caminho)  
+
+  **Optional:**
+
+  Nenhum.
+
+* **Data Params**
+
+  Formato: `application/json`
+
+  | Campo | Tipo | Obrigatório | Descrição |
+  |---|---|---|---|
+  | `ativo` | boolean | sim |  |
+
+  ```json
+  {
+    "ativo": true
+  }
+  ```
+
+* **Success Response**
+
+  * **Code:** 200  
+  * **Content:**
+
+    ```json
+    {
+      "title": "Sucesso",
+      "status": 200,
+      "detail": "Pedido processado.",
+      "instance": "/api/admin/utilizadores/0",
+      "data": "<conteúdo específico do endpoint>"
+    }
+    ```
+
+* **Error Response**
+
+  * **Code:** 400 — Dados inválidos  
+    **Content:** `{ "title": "Dados inválidos", "status": 400, "detail": "…", "instance": "/api/admin/utilizadores/0", "data": { "codigo": "VALIDACAO" } }`
+
+  * **Code:** 401 — Falha na autenticação  
+    **Content:** `{ "title": "Falha na autenticação", "status": 401, "detail": "…", "instance": "/api/admin/utilizadores/0", "data": { "codigo": "NAO_AUTENTICADO" } }`
+
+  * **Code:** 403 — Acesso negado  
+    **Content:** `{ "title": "Acesso negado", "status": 403, "detail": "…", "instance": "/api/admin/utilizadores/0", "data": { "codigo": "SEM_PERMISSAO" } }`
+
+  * **Code:** 404 — Não encontrado  
+    **Content:** `{ "title": "Não encontrado", "status": 404, "detail": "…", "instance": "/api/admin/utilizadores/0", "data": { "codigo": "NAO_ENCONTRADO" } }`
+
+  * **Code:** 409 — Conflito  
+    **Content:** `{ "title": "Conflito", "status": 409, "detail": "…", "instance": "/api/admin/utilizadores/0", "data": { "codigo": "CONFLITO" } }`
+
+  * **Code:** 422 — Regra de negócio violada  
+    **Content:** `{ "title": "Regra de negócio violada", "status": 422, "detail": "…", "instance": "/api/admin/utilizadores/0", "data": { "codigo": "REGRA_NEGOCIO" } }`
+
+* **Sample Call**
+
+  ```bash
+  curl -X PATCH "http://localhost:3000/api/admin/utilizadores/0" \
+    -H "Authorization: Bearer <token>" \
+    -H "Content-Type: application/json" \
+    -d '{"ativo":true}'
+  ```
+
+* **Notes**
+
+  ativo: false desativa a conta e termina todas as suas sessões; true reativa-a. Não se aplica à própria conta nem a outras contas de administração.
+
+---
+
+#### Todas as categorias, incluindo as inativas
+
+* **Title**
+
+  Todas as categorias, incluindo as inativas
+
+* **URL**
+
+  `/api/admin/categorias`
+
+* **Method**
+
+  `GET`
+
+* **Autenticação**
+
+  Obrigatória: cabeçalho `Authorization: Bearer <token>`.
+
+* **URL Params**
+
+  **Required:**
+
+  Nenhum.
+
+  **Optional:**
+
+  Nenhum.
+
+* **Data Params**
+
+  Nenhum.
+
+* **Success Response**
+
+  * **Code:** 200  
+  * **Content:**
+
+    ```json
+    {
+      "title": "Sucesso",
+      "status": 200,
+      "detail": "Pedido processado.",
+      "instance": "/api/admin/categorias",
+      "data": "<conteúdo específico do endpoint>"
+    }
+    ```
+
+* **Error Response**
+
+  * **Code:** 400 — Dados inválidos  
+    **Content:** `{ "title": "Dados inválidos", "status": 400, "detail": "…", "instance": "/api/admin/categorias", "data": { "codigo": "VALIDACAO" } }`
+
+  * **Code:** 401 — Falha na autenticação  
+    **Content:** `{ "title": "Falha na autenticação", "status": 401, "detail": "…", "instance": "/api/admin/categorias", "data": { "codigo": "NAO_AUTENTICADO" } }`
+
+  * **Code:** 403 — Acesso negado  
+    **Content:** `{ "title": "Acesso negado", "status": 403, "detail": "…", "instance": "/api/admin/categorias", "data": { "codigo": "SEM_PERMISSAO" } }`
+
+  * **Code:** 404 — Não encontrado  
+    **Content:** `{ "title": "Não encontrado", "status": 404, "detail": "…", "instance": "/api/admin/categorias", "data": { "codigo": "NAO_ENCONTRADO" } }`
+
+* **Sample Call**
+
+  ```bash
+  curl -X GET "http://localhost:3000/api/admin/categorias" \
+    -H "Authorization: Bearer <token>"
+  ```
+
+* **Notes**
+
+  Com o número de profissionais e de pedidos de cada uma. GET /categorias (público) só mostra as ativas.
+
+---
+
+#### Criar categoria
+
+* **Title**
+
+  Criar categoria
+
+* **URL**
+
+  `/api/admin/categorias`
+
+* **Method**
+
+  `POST`
+
+* **Autenticação**
+
+  Obrigatória: cabeçalho `Authorization: Bearer <token>`.
+
+* **URL Params**
+
+  **Required:**
+
+  Nenhum.
+
+  **Optional:**
+
+  Nenhum.
+
+* **Data Params**
+
+  Formato: `application/json`
+
+  | Campo | Tipo | Obrigatório | Descrição |
+  |---|---|---|---|
+  | `chave` | string | sim |  |
+  | `nome` | string (mín. 2 car., máx. 60 car.) | sim |  |
+  | `plural` | string (mín. 2 car., máx. 60 car.) | sim |  |
+  | `icone` | string (mín. 1 car., máx. 60 car.) | sim |  |
+  | `ordem` | integer (mín. 0, máx. 65535, omissão 0) | não |  |
+  | `em_destaque` | boolean (omissão false) | não |  |
+  | `ativa` | boolean (omissão true) | não |  |
+
+  ```json
+  {
+    "chave": "texto",
+    "nome": "texto",
+    "plural": "texto",
+    "icone": "texto",
+    "ordem": 0,
+    "em_destaque": false,
+    "ativa": true
+  }
+  ```
+
+* **Success Response**
+
+  * **Code:** 201  
+  * **Content:**
+
+    ```json
+    {
+      "title": "Criado com sucesso",
+      "status": 201,
+      "detail": "Recurso criado com sucesso.",
+      "instance": "/api/admin/categorias",
+      "data": "<conteúdo específico do endpoint>"
+    }
+    ```
+
+* **Error Response**
+
+  * **Code:** 400 — Dados inválidos  
+    **Content:** `{ "title": "Dados inválidos", "status": 400, "detail": "…", "instance": "/api/admin/categorias", "data": { "codigo": "VALIDACAO" } }`
+
+  * **Code:** 401 — Falha na autenticação  
+    **Content:** `{ "title": "Falha na autenticação", "status": 401, "detail": "…", "instance": "/api/admin/categorias", "data": { "codigo": "NAO_AUTENTICADO" } }`
+
+  * **Code:** 403 — Acesso negado  
+    **Content:** `{ "title": "Acesso negado", "status": 403, "detail": "…", "instance": "/api/admin/categorias", "data": { "codigo": "SEM_PERMISSAO" } }`
+
+  * **Code:** 404 — Não encontrado  
+    **Content:** `{ "title": "Não encontrado", "status": 404, "detail": "…", "instance": "/api/admin/categorias", "data": { "codigo": "NAO_ENCONTRADO" } }`
+
+  * **Code:** 409 — Conflito  
+    **Content:** `{ "title": "Conflito", "status": 409, "detail": "…", "instance": "/api/admin/categorias", "data": { "codigo": "CONFLITO" } }`
+
+  * **Code:** 422 — Regra de negócio violada  
+    **Content:** `{ "title": "Regra de negócio violada", "status": 422, "detail": "…", "instance": "/api/admin/categorias", "data": { "codigo": "REGRA_NEGOCIO" } }`
+
+* **Sample Call**
+
+  ```bash
+  curl -X POST "http://localhost:3000/api/admin/categorias" \
+    -H "Authorization: Bearer <token>" \
+    -H "Content-Type: application/json" \
+    -d '{"chave":"texto","nome":"texto","plural":"texto","icone":"texto","ordem":0,"em_destaque":false,"ativa":true}'
+  ```
+
+* **Notes**
+
+  chave e nome são únicos (409 DUPLICADO se já existirem).
+
+---
+
+#### Editar categoria (ou desativar com ativa: false)
+
+* **Title**
+
+  Editar categoria (ou desativar com ativa: false)
+
+* **URL**
+
+  `/api/admin/categorias/{id}`
+
+* **Method**
+
+  `PATCH`
+
+* **Autenticação**
+
+  Obrigatória: cabeçalho `Authorization: Bearer <token>`.
+
+* **URL Params**
+
+  **Required:**
+
+  `id=[integer (mín. 0)]` (no caminho)  
+
+  **Optional:**
+
+  Nenhum.
+
+* **Data Params**
+
+  Formato: `application/json`
+
+  | Campo | Tipo | Obrigatório | Descrição |
+  |---|---|---|---|
+  | `chave` | string | não |  |
+  | `nome` | string (mín. 2 car., máx. 60 car.) | não |  |
+  | `plural` | string (mín. 2 car., máx. 60 car.) | não |  |
+  | `icone` | string (mín. 1 car., máx. 60 car.) | não |  |
+  | `ordem` | integer (mín. 0, máx. 65535) | não |  |
+  | `em_destaque` | boolean | não |  |
+  | `ativa` | boolean | não |  |
+
+  ```json
+  {
+    "chave": "texto",
+    "nome": "texto",
+    "plural": "texto",
+    "icone": "texto",
+    "ordem": 0,
+    "em_destaque": true,
+    "ativa": true
+  }
+  ```
+
+* **Success Response**
+
+  * **Code:** 200  
+  * **Content:**
+
+    ```json
+    {
+      "title": "Sucesso",
+      "status": 200,
+      "detail": "Pedido processado.",
+      "instance": "/api/admin/categorias/0",
+      "data": "<conteúdo específico do endpoint>"
+    }
+    ```
+
+* **Error Response**
+
+  * **Code:** 400 — Dados inválidos  
+    **Content:** `{ "title": "Dados inválidos", "status": 400, "detail": "…", "instance": "/api/admin/categorias/0", "data": { "codigo": "VALIDACAO" } }`
+
+  * **Code:** 401 — Falha na autenticação  
+    **Content:** `{ "title": "Falha na autenticação", "status": 401, "detail": "…", "instance": "/api/admin/categorias/0", "data": { "codigo": "NAO_AUTENTICADO" } }`
+
+  * **Code:** 403 — Acesso negado  
+    **Content:** `{ "title": "Acesso negado", "status": 403, "detail": "…", "instance": "/api/admin/categorias/0", "data": { "codigo": "SEM_PERMISSAO" } }`
+
+  * **Code:** 404 — Não encontrado  
+    **Content:** `{ "title": "Não encontrado", "status": 404, "detail": "…", "instance": "/api/admin/categorias/0", "data": { "codigo": "NAO_ENCONTRADO" } }`
+
+  * **Code:** 409 — Conflito  
+    **Content:** `{ "title": "Conflito", "status": 409, "detail": "…", "instance": "/api/admin/categorias/0", "data": { "codigo": "CONFLITO" } }`
+
+  * **Code:** 422 — Regra de negócio violada  
+    **Content:** `{ "title": "Regra de negócio violada", "status": 422, "detail": "…", "instance": "/api/admin/categorias/0", "data": { "codigo": "REGRA_NEGOCIO" } }`
+
+* **Sample Call**
+
+  ```bash
+  curl -X PATCH "http://localhost:3000/api/admin/categorias/0" \
+    -H "Authorization: Bearer <token>" \
+    -H "Content-Type: application/json" \
+    -d '{"chave":"texto","nome":"texto","plural":"texto","icone":"texto","ordem":0,"em_destaque":true,"ativa":true}'
+  ```
+
+* **Notes**
+
+  Envie só os campos a mudar. Mudar a chave afeta a app, que identifica as categorias por ela.
+
+---
+
+#### Apagar categoria sem uso
+
+* **Title**
+
+  Apagar categoria sem uso
+
+* **URL**
+
+  `/api/admin/categorias/{id}`
+
+* **Method**
+
+  `DELETE`
+
+* **Autenticação**
+
+  Obrigatória: cabeçalho `Authorization: Bearer <token>`.
+
+* **URL Params**
+
+  **Required:**
+
+  `id=[integer (mín. 0)]` (no caminho)  
+
+  **Optional:**
+
+  Nenhum.
+
+* **Data Params**
+
+  Nenhum.
+
+* **Success Response**
+
+  * **Code:** 200  
+  * **Content:**
+
+    ```json
+    {
+      "title": "Sucesso",
+      "status": 200,
+      "detail": "Pedido processado.",
+      "instance": "/api/admin/categorias/0",
+      "data": "<conteúdo específico do endpoint>"
+    }
+    ```
+
+* **Error Response**
+
+  * **Code:** 400 — Dados inválidos  
+    **Content:** `{ "title": "Dados inválidos", "status": 400, "detail": "…", "instance": "/api/admin/categorias/0", "data": { "codigo": "VALIDACAO" } }`
+
+  * **Code:** 401 — Falha na autenticação  
+    **Content:** `{ "title": "Falha na autenticação", "status": 401, "detail": "…", "instance": "/api/admin/categorias/0", "data": { "codigo": "NAO_AUTENTICADO" } }`
+
+  * **Code:** 403 — Acesso negado  
+    **Content:** `{ "title": "Acesso negado", "status": 403, "detail": "…", "instance": "/api/admin/categorias/0", "data": { "codigo": "SEM_PERMISSAO" } }`
+
+  * **Code:** 404 — Não encontrado  
+    **Content:** `{ "title": "Não encontrado", "status": 404, "detail": "…", "instance": "/api/admin/categorias/0", "data": { "codigo": "NAO_ENCONTRADO" } }`
+
+* **Sample Call**
+
+  ```bash
+  curl -X DELETE "http://localhost:3000/api/admin/categorias/0" \
+    -H "Authorization: Bearer <token>"
+  ```
+
+* **Notes**
+
+  Só se nenhum profissional ou pedido a usar; senão 409 EM_USO (desative-a com PATCH ativa: false).
+
+---
+
+#### Todas as perguntas frequentes, incluindo as inativas
+
+* **Title**
+
+  Todas as perguntas frequentes, incluindo as inativas
+
+* **URL**
+
+  `/api/admin/perguntas`
+
+* **Method**
+
+  `GET`
+
+* **Autenticação**
+
+  Obrigatória: cabeçalho `Authorization: Bearer <token>`.
+
+* **URL Params**
+
+  **Required:**
+
+  Nenhum.
+
+  **Optional:**
+
+  `tema=[string]`  
+  `q=[string (máx. 100 car.)]`  
+
+* **Data Params**
+
+  Nenhum.
+
+* **Success Response**
+
+  * **Code:** 200  
+  * **Content:**
+
+    ```json
+    {
+      "title": "Sucesso",
+      "status": 200,
+      "detail": "Pedido processado.",
+      "instance": "/api/admin/perguntas",
+      "data": "<conteúdo específico do endpoint>"
+    }
+    ```
+
+* **Error Response**
+
+  * **Code:** 400 — Dados inválidos  
+    **Content:** `{ "title": "Dados inválidos", "status": 400, "detail": "…", "instance": "/api/admin/perguntas", "data": { "codigo": "VALIDACAO" } }`
+
+  * **Code:** 401 — Falha na autenticação  
+    **Content:** `{ "title": "Falha na autenticação", "status": 401, "detail": "…", "instance": "/api/admin/perguntas", "data": { "codigo": "NAO_AUTENTICADO" } }`
+
+  * **Code:** 403 — Acesso negado  
+    **Content:** `{ "title": "Acesso negado", "status": 403, "detail": "…", "instance": "/api/admin/perguntas", "data": { "codigo": "SEM_PERMISSAO" } }`
+
+  * **Code:** 404 — Não encontrado  
+    **Content:** `{ "title": "Não encontrado", "status": 404, "detail": "…", "instance": "/api/admin/perguntas", "data": { "codigo": "NAO_ENCONTRADO" } }`
+
+* **Sample Call**
+
+  ```bash
+  curl -X GET "http://localhost:3000/api/admin/perguntas" \
+    -H "Authorization: Bearer <token>"
+  ```
+
+* **Notes**
+
+  —
+
+---
+
+#### Criar pergunta frequente
+
+* **Title**
+
+  Criar pergunta frequente
+
+* **URL**
+
+  `/api/admin/perguntas`
+
+* **Method**
+
+  `POST`
+
+* **Autenticação**
+
+  Obrigatória: cabeçalho `Authorization: Bearer <token>`.
+
+* **URL Params**
+
+  **Required:**
+
+  Nenhum.
+
+  **Optional:**
+
+  Nenhum.
+
+* **Data Params**
+
+  Formato: `application/json`
+
+  | Campo | Tipo | Obrigatório | Descrição |
+  |---|---|---|---|
+  | `tema` | string (mín. 2 car., máx. 40 car.) | sim |  |
+  | `pergunta` | string (mín. 5 car., máx. 200 car.) | sim |  |
+  | `resposta` | string (mín. 2 car., máx. 5000 car.) | sim |  |
+  | `ordem` | integer (mín. 0, máx. 65535, omissão 0) | não |  |
+  | `ativa` | boolean (omissão true) | não |  |
+
+  ```json
+  {
+    "tema": "texto",
+    "pergunta": "texto",
+    "resposta": "texto",
+    "ordem": 0,
+    "ativa": true
+  }
+  ```
+
+* **Success Response**
+
+  * **Code:** 201  
+  * **Content:**
+
+    ```json
+    {
+      "title": "Criado com sucesso",
+      "status": 201,
+      "detail": "Recurso criado com sucesso.",
+      "instance": "/api/admin/perguntas",
+      "data": "<conteúdo específico do endpoint>"
+    }
+    ```
+
+* **Error Response**
+
+  * **Code:** 400 — Dados inválidos  
+    **Content:** `{ "title": "Dados inválidos", "status": 400, "detail": "…", "instance": "/api/admin/perguntas", "data": { "codigo": "VALIDACAO" } }`
+
+  * **Code:** 401 — Falha na autenticação  
+    **Content:** `{ "title": "Falha na autenticação", "status": 401, "detail": "…", "instance": "/api/admin/perguntas", "data": { "codigo": "NAO_AUTENTICADO" } }`
+
+  * **Code:** 403 — Acesso negado  
+    **Content:** `{ "title": "Acesso negado", "status": 403, "detail": "…", "instance": "/api/admin/perguntas", "data": { "codigo": "SEM_PERMISSAO" } }`
+
+  * **Code:** 404 — Não encontrado  
+    **Content:** `{ "title": "Não encontrado", "status": 404, "detail": "…", "instance": "/api/admin/perguntas", "data": { "codigo": "NAO_ENCONTRADO" } }`
+
+  * **Code:** 409 — Conflito  
+    **Content:** `{ "title": "Conflito", "status": 409, "detail": "…", "instance": "/api/admin/perguntas", "data": { "codigo": "CONFLITO" } }`
+
+  * **Code:** 422 — Regra de negócio violada  
+    **Content:** `{ "title": "Regra de negócio violada", "status": 422, "detail": "…", "instance": "/api/admin/perguntas", "data": { "codigo": "REGRA_NEGOCIO" } }`
+
+* **Sample Call**
+
+  ```bash
+  curl -X POST "http://localhost:3000/api/admin/perguntas" \
+    -H "Authorization: Bearer <token>" \
+    -H "Content-Type: application/json" \
+    -d '{"tema":"texto","pergunta":"texto","resposta":"texto","ordem":0,"ativa":true}'
+  ```
+
+* **Notes**
+
+  —
+
+---
+
+#### Editar pergunta frequente (ou esconder com ativa: false)
+
+* **Title**
+
+  Editar pergunta frequente (ou esconder com ativa: false)
+
+* **URL**
+
+  `/api/admin/perguntas/{id}`
+
+* **Method**
+
+  `PATCH`
+
+* **Autenticação**
+
+  Obrigatória: cabeçalho `Authorization: Bearer <token>`.
+
+* **URL Params**
+
+  **Required:**
+
+  `id=[integer (mín. 0)]` (no caminho)  
+
+  **Optional:**
+
+  Nenhum.
+
+* **Data Params**
+
+  Formato: `application/json`
+
+  | Campo | Tipo | Obrigatório | Descrição |
+  |---|---|---|---|
+  | `tema` | string (mín. 2 car., máx. 40 car.) | não |  |
+  | `pergunta` | string (mín. 5 car., máx. 200 car.) | não |  |
+  | `resposta` | string (mín. 2 car., máx. 5000 car.) | não |  |
+  | `ordem` | integer (mín. 0, máx. 65535) | não |  |
+  | `ativa` | boolean | não |  |
+
+  ```json
+  {
+    "tema": "texto",
+    "pergunta": "texto",
+    "resposta": "texto",
+    "ordem": 0,
+    "ativa": true
+  }
+  ```
+
+* **Success Response**
+
+  * **Code:** 200  
+  * **Content:**
+
+    ```json
+    {
+      "title": "Sucesso",
+      "status": 200,
+      "detail": "Pedido processado.",
+      "instance": "/api/admin/perguntas/0",
+      "data": "<conteúdo específico do endpoint>"
+    }
+    ```
+
+* **Error Response**
+
+  * **Code:** 400 — Dados inválidos  
+    **Content:** `{ "title": "Dados inválidos", "status": 400, "detail": "…", "instance": "/api/admin/perguntas/0", "data": { "codigo": "VALIDACAO" } }`
+
+  * **Code:** 401 — Falha na autenticação  
+    **Content:** `{ "title": "Falha na autenticação", "status": 401, "detail": "…", "instance": "/api/admin/perguntas/0", "data": { "codigo": "NAO_AUTENTICADO" } }`
+
+  * **Code:** 403 — Acesso negado  
+    **Content:** `{ "title": "Acesso negado", "status": 403, "detail": "…", "instance": "/api/admin/perguntas/0", "data": { "codigo": "SEM_PERMISSAO" } }`
+
+  * **Code:** 404 — Não encontrado  
+    **Content:** `{ "title": "Não encontrado", "status": 404, "detail": "…", "instance": "/api/admin/perguntas/0", "data": { "codigo": "NAO_ENCONTRADO" } }`
+
+  * **Code:** 409 — Conflito  
+    **Content:** `{ "title": "Conflito", "status": 409, "detail": "…", "instance": "/api/admin/perguntas/0", "data": { "codigo": "CONFLITO" } }`
+
+  * **Code:** 422 — Regra de negócio violada  
+    **Content:** `{ "title": "Regra de negócio violada", "status": 422, "detail": "…", "instance": "/api/admin/perguntas/0", "data": { "codigo": "REGRA_NEGOCIO" } }`
+
+* **Sample Call**
+
+  ```bash
+  curl -X PATCH "http://localhost:3000/api/admin/perguntas/0" \
+    -H "Authorization: Bearer <token>" \
+    -H "Content-Type: application/json" \
+    -d '{"tema":"texto","pergunta":"texto","resposta":"texto","ordem":0,"ativa":true}'
+  ```
+
+* **Notes**
+
+  —
+
+---
+
+#### Apagar pergunta frequente
+
+* **Title**
+
+  Apagar pergunta frequente
+
+* **URL**
+
+  `/api/admin/perguntas/{id}`
+
+* **Method**
+
+  `DELETE`
+
+* **Autenticação**
+
+  Obrigatória: cabeçalho `Authorization: Bearer <token>`.
+
+* **URL Params**
+
+  **Required:**
+
+  `id=[integer (mín. 0)]` (no caminho)  
+
+  **Optional:**
+
+  Nenhum.
+
+* **Data Params**
+
+  Nenhum.
+
+* **Success Response**
+
+  * **Code:** 200  
+  * **Content:**
+
+    ```json
+    {
+      "title": "Sucesso",
+      "status": 200,
+      "detail": "Pedido processado.",
+      "instance": "/api/admin/perguntas/0",
+      "data": "<conteúdo específico do endpoint>"
+    }
+    ```
+
+* **Error Response**
+
+  * **Code:** 400 — Dados inválidos  
+    **Content:** `{ "title": "Dados inválidos", "status": 400, "detail": "…", "instance": "/api/admin/perguntas/0", "data": { "codigo": "VALIDACAO" } }`
+
+  * **Code:** 401 — Falha na autenticação  
+    **Content:** `{ "title": "Falha na autenticação", "status": 401, "detail": "…", "instance": "/api/admin/perguntas/0", "data": { "codigo": "NAO_AUTENTICADO" } }`
+
+  * **Code:** 403 — Acesso negado  
+    **Content:** `{ "title": "Acesso negado", "status": 403, "detail": "…", "instance": "/api/admin/perguntas/0", "data": { "codigo": "SEM_PERMISSAO" } }`
+
+  * **Code:** 404 — Não encontrado  
+    **Content:** `{ "title": "Não encontrado", "status": 404, "detail": "…", "instance": "/api/admin/perguntas/0", "data": { "codigo": "NAO_ENCONTRADO" } }`
+
+* **Sample Call**
+
+  ```bash
+  curl -X DELETE "http://localhost:3000/api/admin/perguntas/0" \
+    -H "Authorization: Bearer <token>"
   ```
 
 * **Notes**

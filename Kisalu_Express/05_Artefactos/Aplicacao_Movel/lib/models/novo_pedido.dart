@@ -1,3 +1,4 @@
+import 'foto_escolhida.dart';
 import 'json_leitura.dart';
 import 'pedido.dart';
 
@@ -12,6 +13,7 @@ class NovoPedido {
     required this.pontoReferencia,
     this.quando,
     this.numFotos = 0,
+    this.fotos = const [],
     this.rascunhoId,
   });
 
@@ -26,7 +28,6 @@ class NovoPedido {
       zona: JsonLeitura.texto(j['zona']),
       pontoReferencia: JsonLeitura.texto(j['ponto_referencia']),
       quando: JsonLeitura.dataOuNull(j['quando']),
-      numFotos: JsonLeitura.inteiro(j['num_fotos']),
     );
   }
 
@@ -42,13 +43,23 @@ class NovoPedido {
 
   /// null = "o mais cedo possível".
   final DateTime? quando;
+
+  /// Fotos que já estão no servidor (editar / pedir de novo).
   final int numFotos;
+
+  /// Fotos novas escolhidas no aparelho, enviadas depois de gravar o pedido
+  /// (`POST /pedidos/:id/fotos`). Não vão para o rascunho local.
+  final List<FotoEscolhida> fotos;
+
+  /// Total mostrado no passo de rever: "2 fotos anexadas".
+  int get totalFotos => numFotos + fotos.length;
 
   /// Rascunho já criado no servidor por "Pedir de novo": publicar muda-o e
   /// publica-o em vez de criar outro pedido.
   final String? rascunhoId;
 
-  /// Rascunho local (RM07): só o que o formulário precisa para retomar.
+  /// Rascunho local (RM07): só o que o formulário precisa para retomar. As
+  /// fotos ficam de fora (são grandes); ao retomar, adicionam-se outra vez.
   Map<String, dynamic> paraArmazenar() => {
     'categoria': categoriaId,
     'titulo': titulo,
@@ -56,7 +67,6 @@ class NovoPedido {
     'zona': zona,
     'ponto_referencia': pontoReferencia,
     'quando': quando?.toUtc().toIso8601String(),
-    'num_fotos': numFotos,
   };
 
   /// Corpo de `PATCH /pedidos/:id`: o mesmo formato do `POST`, sem
@@ -89,6 +99,7 @@ class PedidoPublicado {
     required this.pedido,
     required this.profissionaisAvisados,
     required this.categoriaPlural,
+    this.fotosFalharam = false,
   });
 
   /// `{id, estado, pedido, profissionais_avisados, categoria_plural}`.
@@ -108,4 +119,14 @@ class PedidoPublicado {
 
   /// "canalizadores"
   final String categoriaPlural;
+
+  /// O pedido foi publicado, mas as fotos não seguiram.
+  final bool fotosFalharam;
+
+  PedidoPublicado comFotosFalhadas() => PedidoPublicado(
+    pedido: pedido,
+    profissionaisAvisados: profissionaisAvisados,
+    categoriaPlural: categoriaPlural,
+    fotosFalharam: true,
+  );
 }

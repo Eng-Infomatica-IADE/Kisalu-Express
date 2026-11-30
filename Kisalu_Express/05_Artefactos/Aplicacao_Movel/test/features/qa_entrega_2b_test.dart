@@ -75,13 +75,17 @@ void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
   group('Notificações (F17)', () {
-    test('carrega e marca como lidas', () async {
+    test('carrega sem marcar; "Marcar todas" apaga o ponto (F-01h)', () async {
       final repo = MockKisaluRepository();
       expect(await repo.notificacoesPorLer(), 2);
       final c = NotificacoesController(repo);
       await c.carregar();
       expect((c.estado as Sucesso<List<Notificacao>>).dados, hasLength(3));
+      expect(c.temPorLer, isTrue);
+      expect(await repo.notificacoesPorLer(), 2);
+      await c.marcarTodas();
       expect(await repo.notificacoesPorLer(), 0);
+      expect(c.temPorLer, isFalse);
       c.dispose();
     });
 

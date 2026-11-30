@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../data/repositories/kisalu_repository.dart';
+import '../../models/foto_escolhida.dart';
 import '../../models/resultado_reporte.dart';
 import '../validators/k_validators.dart';
 
@@ -15,6 +16,19 @@ class ReportarProblemaController extends ChangeNotifier {
 
   String? erro;
   bool aEnviar = false;
+
+  /// Foto opcional do problema (só a equipa a vê).
+  FotoEscolhida? foto;
+
+  void anexarFoto(FotoEscolhida nova) {
+    foto = nova;
+    notifyListeners();
+  }
+
+  void removerFoto() {
+    foto = null;
+    notifyListeners();
+  }
 
   /// Limpa o erro ao voltar a escrever (VALIDACOES.md).
   void aoEscrever() {
@@ -42,7 +56,11 @@ class ReportarProblemaController extends ChangeNotifier {
     aEnviar = true;
     notifyListeners();
     try {
-      return await _repositorio.reportarProblema(pedidoId, descricao.trim());
+      return await _repositorio.reportarProblema(
+        pedidoId,
+        descricao.trim(),
+        foto: foto,
+      );
     } on KisaluException catch (e) {
       erro = e.mensagem;
       return null;

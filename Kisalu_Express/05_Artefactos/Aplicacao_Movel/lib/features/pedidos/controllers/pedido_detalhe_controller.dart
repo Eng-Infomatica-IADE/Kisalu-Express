@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../core/state/estado_ui.dart';
+import '../../../core/state/sondagem.dart';
 import '../../../data/repositories/kisalu_repository.dart';
 import '../../../models/estado_pedido.dart';
 import '../../../models/ordenacao_propostas.dart';
@@ -11,7 +12,26 @@ import '../../../models/proposta.dart';
 /// propostas, cancelar e desfazer a aceitação. Nunca guarda valores de preço
 /// escolhidos pelo cliente: o preço vem sempre da proposta (RNF08).
 class PedidoDetalheController extends ChangeNotifier {
-  PedidoDetalheController(this._repo, this.pedidoId);
+  PedidoDetalheController(this._repo, this.pedidoId) {
+    // Outra ação (ou um 409) mudou os dados: relê sem esqueletos.
+    _repo.alteracoes.addListener(_aoMudar);
+    _sondagem = Sondagem.para(_repo, intervalo, _sondar)..iniciar();
+  }
+
+  /// Propostas a chegar e estado do serviço (FRONTEND.md, secção 8).
+  static const intervalo = Duration(seconds: 15);
+  late final Sondagem _sondagem;
+
+  /// Só enquanto o pedido ainda pode mudar.
+  Future<void> _sondar() async {
+    final p = _pedido;
+    if (p == null ||
+        p.estado == EstadoPedido.concluido ||
+        p.estado == EstadoPedido.cancelado) {
+      return;
+    }
+    await recarregar();
+  }
 
   final KisaluRepository _repo;
   final String pedidoId;
@@ -19,6 +39,7 @@ class PedidoDetalheController extends ChangeNotifier {
   EstadoUi<Pedido> estado = const Carregar();
   OrdenacaoPropostas ordenacao = OrdenacaoPropostas.preco;
   bool aCancelar = false;
+  bool aResponderAlteracao = false;
   bool _descartado = false;
 
   /// Relógio do repositório, para "Hoje, 16:00" e "chega em 40 min".
@@ -35,8 +56,14 @@ class PedidoDetalheController extends ChangeNotifier {
     if (!_descartado) super.notifyListeners();
   }
 
+  void _aoMudar() {
+    if (estado is Sucesso<Pedido>) recarregar();
+  }
+
   @override
   void dispose() {
+    _repo.alteracoes.removeListener(_aoMudar);
+    _sondagem.parar();
     _descartado = true;
     super.dispose();
   }
@@ -53,6 +80,7 @@ class PedidoDetalheController extends ChangeNotifier {
   /// Releitura sem esqueletos: voltar ao separador ou ao ecrã (o pedido pode
   /// ter mudado noutro aparelho).
   Future<void> recarregar() async {
+    if (_descartado) return;
     try {
       final pedido = await _repo.pedido(pedidoId);
       estado = pedido == null
@@ -126,6 +154,39 @@ class PedidoDetalheController extends ChangeNotifier {
       return null;
     } on KisaluException catch (e) {
       return e.mensagem;
+    }
+  }
+
+  /// "Falar com …" numa proposta (F-01l). Devolve o id da conversa, ou
+  /// null com a mensagem em [erroConversa].
+  Future<String?> abrirConversa(Proposta proposta) async {
+    erroConversa = null;
+    try {
+      return await _repo.abrirConversa(pedidoId, proposta.profissional.id);
+    } on KisaluException catch (e) {
+      erroConversa = e.mensagem;
+      return null;
+    }
+  }
+
+  String? erroConversa;
+
+  /// Aprova ou recusa o outro preço pedido pelo profissional (F-01g).
+  /// Devolve null se correu bem, ou a mensagem de erro.
+  Future<String?> responderAlteracao({required bool aprovar}) async {
+    final alt = _pedido?.alteracaoPendente;
+    if (alt == null || aResponderAlteracao) return null;
+    aResponderAlteracao = true;
+    notifyListeners();
+    try {
+      await _repo.responderAlteracaoPreco(pedidoId, alt.id, aprovar: aprovar);
+      await recarregar();
+      return null;
+    } on KisaluException catch (e) {
+      return e.mensagem;
+    } finally {
+      aResponderAlteracao = false;
+      notifyListeners();
     }
   }
 

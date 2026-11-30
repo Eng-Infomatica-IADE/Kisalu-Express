@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:kisalu_express/services/chamadas.dart';
 import 'package:kisalu_express/core/state/estado_ui.dart';
 import 'package:kisalu_express/data/repositories/mock_kisalu_repository.dart';
 import 'package:kisalu_express/features/trabalho/controllers/trabalho_detalhe_controller.dart';
@@ -84,9 +85,23 @@ void main() {
         expect(find.text(s), findsOneWidget, reason: s);
       }
 
+      // "Ligar" abre o marcador com o número; se falhar, diz o número.
+      final marcados = <String>[];
+      abrirMarcador = (n) async {
+        marcados.add(n);
+        return false;
+      };
+      addTearDown(() => abrirMarcador = (_) async => true);
       await t.tap(find.text('Ligar'));
-      await t.pump();
-      expect(find.text('Em breve'), findsOneWidget);
+      await t.pumpAndSettle();
+      expect(marcados, ['+244923000000']);
+      expect(
+        find.textContaining('Não foi possível abrir o telefone'),
+        findsOneWidget,
+      );
+      // O aviso sai sozinho e não tapa os botões seguintes.
+      await t.pump(const Duration(seconds: 10));
+      await t.pumpAndSettle();
 
       await t.ensureVisible(find.text('Estou a caminho'));
       await t.tap(find.text('Estou a caminho'));

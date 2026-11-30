@@ -35,7 +35,7 @@ class KCartaoProfissional extends StatelessWidget {
     final p = profissional;
     final grande = MediaQuery.textScalerOf(context).scale(1) > 1.5;
     final dados = <Widget>[
-      KAvatar(nome: p.nome, tamanho: K.avatarCartao),
+      KAvatar(nome: p.nome, tamanho: K.avatarCartao, fotoUrl: p.fotoUrl),
       const SizedBox(width: K.s12),
       Expanded(
         child: Column(

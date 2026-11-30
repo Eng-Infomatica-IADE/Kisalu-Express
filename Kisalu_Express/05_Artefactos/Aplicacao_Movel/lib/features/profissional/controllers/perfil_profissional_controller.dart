@@ -2,8 +2,10 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/state/estado_ui.dart';
 import '../../../data/repositories/kisalu_repository.dart';
+import '../../../models/avaliacao.dart';
 import '../../../models/estatisticas_avaliacoes.dart';
 import '../../../models/profissional.dart';
+import '../../../models/utilizador.dart';
 
 /// Ecrã 03. Só expõe dados públicos: contacto e morada ficam ocultos até o
 /// cliente aceitar uma proposta (RNF10).
@@ -20,6 +22,10 @@ class PerfilProfissionalController extends ChangeNotifier {
   /// mesma, só sem este bloco.
   EstatisticasAvaliacoes? estatisticas;
 
+  /// Está nos favoritos do cliente (F-01o); null para o profissional ou se
+  /// não foi possível saber (o coração não aparece).
+  bool? favorito;
+
   Future<void> carregar() async {
     _definir(const Carregar());
     try {
@@ -32,7 +38,9 @@ class PerfilProfissionalController extends ChangeNotifier {
               )
             : Sucesso(p),
       );
-      if (p != null) await _carregarEstatisticas();
+      if (p != null) {
+        await Future.wait([_carregarEstatisticas(), _lerFavorito()]);
+      }
     } on NaoEncontradoException catch (e) {
       _definir(Erro(e.mensagem, naoEncontrado: true));
     } on KisaluException catch (e) {
@@ -50,6 +58,46 @@ class PerfilProfissionalController extends ChangeNotifier {
       // Sem estatística o bloco não aparece; o resto do perfil já está visível.
     }
   }
+
+  Future<void> _lerFavorito() async {
+    if (_repositorio.perfilAtivo != PerfilUtilizador.cliente) return;
+    try {
+      final lista = await _repositorio.favoritos();
+      if (_terminado) return;
+      favorito = lista.any((p) => p.id == profissionalId);
+      notifyListeners();
+    } on KisaluException {
+      // Sem a lista, o coração fica escondido.
+    }
+  }
+
+  /// Toca no coração: muda já e desfaz se a API falhar. Devolve o erro.
+  Future<String?> alternarFavorito() async {
+    final antes = favorito;
+    if (antes == null) return null;
+    favorito = !antes;
+    notifyListeners();
+    try {
+      await _repositorio.definirFavorito(profissionalId, favorito: !antes);
+      return null;
+    } on KisaluException catch (e) {
+      if (!_terminado) {
+        favorito = antes;
+        notifyListeners();
+      }
+      return e.mensagem;
+    }
+  }
+
+  /// Uma página de "Todas as avaliações" (F-01p).
+  Future<List<Avaliacao>> avaliacoes(int offset) =>
+      _repositorio.avaliacoesProfissional(
+        profissionalId,
+        offset: offset,
+        limit: tamanhoPagina,
+      );
+
+  static const tamanhoPagina = 20;
 
   void _definir(EstadoUi<Profissional> novo) {
     if (_terminado) return;

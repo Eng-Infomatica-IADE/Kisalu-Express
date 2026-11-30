@@ -73,9 +73,44 @@ class _Formulario extends StatelessWidget {
 
   Future<void> _enviar(BuildContext context) async {
     final c = context.read<EnviarPropostaController>();
+    final corrigir = c.aCorrigir;
     final enviada = await c.enviar();
     if (!enviada || !context.mounted) return;
-    mostrarKSnack(context, 'Proposta enviada. O cliente já a pode ver.');
+    mostrarKSnack(
+      context,
+      corrigir
+          ? 'Proposta corrigida. O cliente já vê o valor novo.'
+          : 'Proposta enviada. O cliente já a pode ver.',
+    );
+    context.go(AppRoutes.inicio);
+  }
+
+  Future<void> _retirar(BuildContext context) async {
+    final c = context.read<EnviarPropostaController>();
+    final confirmou = await showDialog<bool>(
+      context: context,
+      builder: (dialogo) => AlertDialog(
+        title: const Text('Retirar a proposta?'),
+        content: const Text(
+          'O cliente deixa de a ver. Pode enviar outra enquanto o pedido '
+          'estiver aberto.',
+        ),
+        actions: [
+          KTextLink(
+            rotulo: 'Manter',
+            onPressed: () => Navigator.of(dialogo).pop(false),
+          ),
+          KTextLink(
+            rotulo: 'Sim, retirar',
+            destrutivo: true,
+            onPressed: () => Navigator.of(dialogo).pop(true),
+          ),
+        ],
+      ),
+    );
+    if (confirmou != true || !context.mounted) return;
+    if (!await c.retirar() || !context.mounted) return;
+    mostrarKSnack(context, 'Proposta retirada.');
     context.go(AppRoutes.inicio);
   }
 
@@ -201,6 +236,18 @@ class _Formulario extends StatelessWidget {
               ),
               KPriceText(c.valorFechado, tamanho: KPriceText.destaque),
               const SizedBox(height: K.s12),
+              if (c.enviada case final ja?) ...[
+                KInlineAlert(
+                  tipo: KAlertaTipo.aviso,
+                  titulo:
+                      'Já enviou uma proposta de '
+                      '${KFormat.kz(ja.valorFechado)}.',
+                  mensagem:
+                      'Pode corrigi-la ou retirá-la enquanto o cliente não '
+                      'responde.',
+                ),
+                const SizedBox(height: K.s12),
+              ],
               if (c.erroGeral != null) ...[
                 KInlineAlert(
                   tipo: KAlertaTipo.erro,
@@ -210,10 +257,20 @@ class _Formulario extends StatelessWidget {
                 const SizedBox(height: K.s12),
               ],
               KPrimaryButton(
-                rotulo: 'Enviar proposta',
+                rotulo: c.aCorrigir ? 'Guardar alterações' : 'Enviar proposta',
                 aCarregar: c.aEnviar,
                 onPressed: () => _enviar(context),
               ),
+              if (c.aCorrigir) ...[
+                const SizedBox(height: K.s8),
+                Center(
+                  child: KTextLink(
+                    rotulo: 'Retirar proposta',
+                    destrutivo: true,
+                    onPressed: c.aRetirar ? null : () => _retirar(context),
+                  ),
+                ),
+              ],
             ],
           ),
         ),

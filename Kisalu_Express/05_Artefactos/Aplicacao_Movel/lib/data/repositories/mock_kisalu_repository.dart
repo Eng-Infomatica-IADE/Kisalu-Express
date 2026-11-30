@@ -7,6 +7,9 @@ import '../../models/comprovativo.dart';
 import '../../models/conversa.dart';
 import '../../models/estado_pedido.dart';
 import '../../models/estatisticas_avaliacoes.dart';
+import '../../models/alteracao_preco.dart';
+import '../../models/foto_escolhida.dart';
+import '../../models/morada.dart';
 import '../../models/mensagem.dart';
 import '../../models/notificacao.dart';
 import '../../models/nova_proposta.dart';
@@ -18,6 +21,7 @@ import '../../models/pedido_perto.dart';
 import '../../models/pergunta_ajuda.dart';
 import '../../models/pin_mapa.dart';
 import '../../models/profissional.dart';
+import '../../models/reclamacao.dart';
 import '../../models/registo_profissional.dart';
 import '../../models/resultado_reporte.dart';
 import '../../models/servico_confirmado.dart';
@@ -81,7 +85,8 @@ class MockKisaluRepository implements KisaluRepository {
   late final List<Conversa> _conversas = [...MockConversas.todas];
   final Map<String, Pedido> _detalhes;
   final Map<String, NovaAvaliacao> _avaliacoes = {};
-  final List<({String pedidoId, String descricao})> _reportes = [];
+  final List<({String pedidoId, String descricao, bool comFoto})> _reportes =
+      [];
   NovoPedido? _rascunho = MockSessao.rascunhoPedido;
   late final List<Notificacao> _notificacoes = [...MockAvisos.notificacoes];
   final List<({String pedidoId, String propostaId})> _recusadas = [];
@@ -94,7 +99,8 @@ class MockKisaluRepository implements KisaluRepository {
   Map<String, NovoPedido> get editados => _editados;
 
   /// Problemas reportados nesta instância (para testes).
-  List<({String pedidoId, String descricao})> get reportes => _reportes;
+  List<({String pedidoId, String descricao, bool comFoto})> get reportes =>
+      _reportes;
 
   /// Propostas enviadas pelo profissional nesta instância (para testes).
   List<NovaProposta> get propostasEnviadas => _propostasEnviadas;
@@ -131,16 +137,148 @@ class MockKisaluRepository implements KisaluRepository {
     final u = _perfilAtivo == PerfilUtilizador.profissional
         ? MockSessao.utilizadorProfissional
         : MockSessao.utilizador;
+    final nome = _nomeEditado ?? u.nomeCompleto;
     return Utilizador(
-      nome: u.nome,
+      nome: _nomeEditado?.split(' ').first ?? u.nome,
       zona: u.zona,
       temNovidades: _notificacoes.any((n) => !n.lida),
-      nomeCompleto: u.nomeCompleto,
+      nomeCompleto: nome,
       telemovel: u.telemovel,
-      moradasGuardadas: u.moradasGuardadas,
-      favoritos: u.favoritos,
+      moradasGuardadas: _moradas.length,
+      favoritos: _favoritos.length,
+      email: _emailEditado,
+      fotoUrl: null,
       registoProfissionalCompleto: registoProfissionalCompleto,
     );
+  }
+
+  // ------------------------------------------------ Conta (F-01o / F-01p)
+
+  String? _nomeEditado;
+  String? _emailEditado;
+  bool fotoPerfilMudada = false;
+  bool contaApagada = false;
+  final Set<String> _favoritos = {'p1', 'p2', 'p3'};
+  final List<Morada> _moradas = [
+    const Morada(
+      id: 'm1',
+      rotulo: 'Casa',
+      endereco: 'Rua 12, Casa 34',
+      pontoReferencia: 'Perto da cantina do Sr. Zé',
+      bairro: 'Talatona',
+      municipio: 'Talatona',
+      predefinida: true,
+    ),
+    const Morada(
+      id: 'm2',
+      rotulo: 'Trabalho',
+      endereco: 'Avenida 4 de Fevereiro, 50',
+      municipio: 'Ingombota',
+    ),
+  ];
+  var _proximaMorada = 3;
+
+  @override
+  Future<Utilizador> atualizarDados({
+    required String nome,
+    String? email,
+  }) async {
+    await _espera();
+    _nomeEditado = nome.trim();
+    if (email != null && email.trim().isNotEmpty) _emailEditado = email.trim();
+    _alteracoes.avisar();
+    return utilizador();
+  }
+
+  @override
+  Future<void> mudarFotoPerfil(FotoEscolhida foto) async {
+    await _espera();
+    fotoPerfilMudada = true;
+    _alteracoes.avisar();
+  }
+
+  @override
+  Future<void> apagarConta() async {
+    await _espera();
+    contaApagada = true;
+    await terminarSessao();
+  }
+
+  @override
+  Future<List<Profissional>> favoritos() async {
+    await _espera();
+    return MockProfissionais.todos
+        .where((p) => _favoritos.contains(p.id))
+        .toList();
+  }
+
+  @override
+  Future<void> definirFavorito(
+    String profissionalId, {
+    required bool favorito,
+  }) async {
+    await _espera();
+    if (!MockProfissionais.todos.any((p) => p.id == profissionalId)) {
+      throw const NaoEncontradoException();
+    }
+    favorito
+        ? _favoritos.add(profissionalId)
+        : _favoritos.remove(profissionalId);
+    _alteracoes.avisar();
+  }
+
+  @override
+  Future<List<Morada>> moradas() async {
+    await _espera();
+    return [
+      ..._moradas.where((m) => m.predefinida),
+      ..._moradas.where((m) => !m.predefinida),
+    ];
+  }
+
+  @override
+  Future<Morada> guardarMorada(Morada morada) async {
+    await _espera();
+    final predefinida = morada.predefinida || _moradas.isEmpty;
+    if (predefinida) {
+      for (var i = 0; i < _moradas.length; i++) {
+        _moradas[i] = _moradas[i].copyWith(predefinida: false);
+      }
+    }
+    final guardada = morada.copyWith(
+      id: morada.id ?? 'm${_proximaMorada++}',
+      predefinida: predefinida,
+    );
+    final i = _moradas.indexWhere((m) => m.id == guardada.id);
+    if (morada.id != null && i < 0) throw const NaoEncontradoException();
+    i < 0 ? _moradas.add(guardada) : _moradas[i] = guardada;
+    _alteracoes.avisar();
+    return guardada;
+  }
+
+  @override
+  Future<List<Reclamacao>> minhasReclamacoes() async {
+    await _espera();
+    return [
+      for (final (i, r) in _reportes.indexed.toList().reversed)
+        Reclamacao(
+          id: 'r${i + 1}',
+          pedidoId: r.pedidoId,
+          titulo: (await pedido(r.pedidoId))?.titulo ?? 'Pedido',
+          descricao: r.descricao,
+          estado: EstadoReclamacao.aberta,
+          criadaEm: agora(),
+        ),
+    ];
+  }
+
+  @override
+  Future<void> apagarMorada(String id) async {
+    await _espera();
+    final antes = _moradas.length;
+    _moradas.removeWhere((m) => m.id == id);
+    if (_moradas.length == antes) throw const NaoEncontradoException();
+    _alteracoes.avisar();
   }
 
   @override
@@ -216,12 +354,37 @@ class MockKisaluRepository implements KisaluRepository {
     return MockProfissionais.pertoDeSi;
   }
 
+  @override
+  Future<List<Profissional>> pesquisarProfissionais(String termo) async {
+    await _espera();
+    final t = termo.trim().toLowerCase();
+    if (t.isEmpty) return const [];
+    return MockProfissionais.todos
+        .where(
+          (p) =>
+              p.nome.toLowerCase().contains(t) ||
+              p.categoria.toLowerCase().contains(t),
+        )
+        .toList();
+  }
+
   // ----------------------------------------------------- 03 · Profissional
 
   @override
   Future<Profissional?> profissional(String id) async {
     await _espera();
     return MockProfissionais.todos.where((p) => p.id == id).firstOrNull;
+  }
+
+  @override
+  Future<List<Avaliacao>> avaliacoesProfissional(
+    String profissionalId, {
+    int offset = 0,
+    int limit = 20,
+  }) async {
+    final p = await profissional(profissionalId);
+    if (p == null) throw const NaoEncontradoException();
+    return p.avaliacoes.skip(offset).take(limit).toList();
   }
 
   @override
@@ -238,9 +401,80 @@ class MockKisaluRepository implements KisaluRepository {
   @override
   Future<Pedido?> pedido(String id) async {
     await _espera();
-    return _detalhes[id] ??
+    final p =
+        _detalhes[id] ??
         _historico.where((p) => p.id == id).firstOrNull ??
         _historicoProfissional.where((p) => p.id == id).firstOrNull;
+    final alteracoes = _alteracoesPreco[id];
+    return p == null || alteracoes == null
+        ? p
+        : p.copyWith(alteracoesPreco: alteracoes);
+  }
+
+  /// Alterações de preço por pedido (em memória).
+  final Map<String, List<AlteracaoPreco>> _alteracoesPreco = {};
+
+  @override
+  Future<void> pedirAlteracaoPreco(
+    String pedidoId,
+    int valorNovo,
+    String motivo,
+  ) async {
+    final atual = await pedido(pedidoId);
+    if (atual == null) throw const NaoEncontradoException();
+    if (atual.estado != EstadoPedido.emCurso) {
+      throw const ConflitoException('O preço já não pode ser alterado.');
+    }
+    if (atual.alteracaoPendente != null) {
+      throw const ConflitoException(
+        'Já existe uma alteração à espera de resposta.',
+      );
+    }
+    final anterior = atual.valor ?? 0;
+    if (valorNovo == anterior) {
+      throw const ValidacaoException('O valor novo é igual ao combinado.');
+    }
+    final lista = _alteracoesPreco.putIfAbsent(pedidoId, () => []);
+    lista.add(
+      AlteracaoPreco(
+        id: 'alt${lista.length + 1}',
+        valorAnterior: anterior,
+        valorNovo: valorNovo,
+        motivo: motivo,
+        estado: EstadoAlteracaoPreco.pendente,
+      ),
+    );
+    _alteracoes.avisar();
+  }
+
+  @override
+  Future<void> responderAlteracaoPreco(
+    String pedidoId,
+    String alteracaoId, {
+    required bool aprovar,
+  }) async {
+    await _espera();
+    final lista = _alteracoesPreco[pedidoId];
+    final i = lista?.indexWhere((a) => a.id == alteracaoId) ?? -1;
+    if (lista == null || i < 0) throw const NaoEncontradoException();
+    final alt = lista[i];
+    if (!alt.pendente) {
+      throw const ConflitoException('Esta alteração já foi respondida.');
+    }
+    lista[i] = alt.respondida(aprovar: aprovar);
+    if (aprovar) {
+      final p = _detalhes[pedidoId];
+      if (p != null) _detalhes[pedidoId] = p.copyWith(valor: alt.valorNovo);
+      final h = _historico.indexWhere((p) => p.id == pedidoId);
+      if (h >= 0) _historico[h] = _historico[h].copyWith(valor: alt.valorNovo);
+      final hp = _historicoProfissional.indexWhere((p) => p.id == pedidoId);
+      if (hp >= 0) {
+        _historicoProfissional[hp] = _historicoProfissional[hp].copyWith(
+          valor: alt.valorNovo,
+        );
+      }
+    }
+    _alteracoes.avisar();
   }
 
   void _atualizarHistorico(Pedido pedido) {
@@ -350,7 +584,7 @@ class MockKisaluRepository implements KisaluRepository {
     valor: p.valor,
     propostas: p.propostas,
     propostaAceitaId: p.propostaAceitaId,
-    numFotos: n.numFotos,
+    numFotos: n.totalFotos,
   );
 
   @override
@@ -366,6 +600,17 @@ class MockKisaluRepository implements KisaluRepository {
     _editados[pedidoId] = alteracoes;
     _alteracoes.avisar();
     return editado;
+  }
+
+  /// Nos dados fictícios, a conversa do Joaquim (c1) serve para todos.
+  @override
+  Future<String> abrirConversa(String pedidoId, String profissionalId) async {
+    await _espera();
+    if (await pedido(pedidoId) == null) throw const NaoEncontradoException();
+    final existente = (await conversas())
+        .where((c) => c.interlocutor.id == profissionalId)
+        .firstOrNull;
+    return existente?.id ?? (await conversas()).first.id;
   }
 
   @override
@@ -406,8 +651,9 @@ class MockKisaluRepository implements KisaluRepository {
   @override
   Future<ResultadoReporte> reportarProblema(
     String pedidoId,
-    String descricao,
-  ) async {
+    String descricao, {
+    FotoEscolhida? foto,
+  }) async {
     await _espera();
     final alvo = await pedido(pedidoId);
     if (alvo == null) throw const NaoEncontradoException();
@@ -416,7 +662,11 @@ class MockKisaluRepository implements KisaluRepository {
         'Já passaram os 7 dias da garantia. Fale connosco pela Ajuda.',
       );
     }
-    _reportes.add((pedidoId: pedidoId, descricao: descricao));
+    _reportes.add((
+      pedidoId: pedidoId,
+      descricao: descricao,
+      comFoto: foto != null,
+    ));
     final emCurso = _servicoEmCurso;
     final pro =
         alvo.profissional ??
@@ -542,13 +792,13 @@ class MockKisaluRepository implements KisaluRepository {
   }
 
   @override
-  Future<void> adicionarDocumento() async {
+  Future<void> adicionarDocumento(FotoEscolhida documento) async {
     await _espera();
     _verificacao = _verificacao.copyWith(documentoEnviado: true);
   }
 
   @override
-  Future<void> adicionarFotoRosto() async {
+  Future<void> adicionarFotoRosto(FotoEscolhida rosto) async {
     await _espera();
     _verificacao = _verificacao.copyWith(rostoEnviado: true);
   }
@@ -582,7 +832,51 @@ class MockKisaluRepository implements KisaluRepository {
   @override
   Future<PedidoPerto?> pedidoPerto(String id) async {
     await _espera();
-    return MockPainelProfissional.pedidos.where((p) => p.id == id).firstOrNull;
+    final p = MockPainelProfissional.pedidos
+        .where((p) => p.id == id)
+        .firstOrNull;
+    final enviada = _propostasEnviadas
+        .where((n) => n.pedidoId == id)
+        .lastOrNull;
+    return p == null || enviada == null || _retiradas.contains(id)
+        ? p
+        : p.comProposta(
+            PropostaEnviada(
+              id: 'prop-$id',
+              maoDeObra: enviada.maoDeObra,
+              material: enviada.material,
+              deslocacao: enviada.deslocacao,
+              chegada: enviada.chegada,
+            ),
+          );
+  }
+
+  /// Pedidos cuja proposta foi retirada.
+  final Set<String> _retiradas = {};
+
+  @override
+  Future<void> corrigirProposta(
+    String propostaId,
+    NovaProposta proposta,
+  ) async {
+    await _espera();
+    if (propostaId != 'prop-${proposta.pedidoId}' ||
+        _retiradas.contains(proposta.pedidoId)) {
+      throw const NaoEncontradoException();
+    }
+    _propostasEnviadas.add(proposta);
+    _alteracoes.avisar();
+  }
+
+  @override
+  Future<void> retirarProposta(String propostaId) async {
+    await _espera();
+    final pedidoId = propostaId.replaceFirst('prop-', '');
+    if (!_propostasEnviadas.any((p) => p.pedidoId == pedidoId)) {
+      throw const NaoEncontradoException();
+    }
+    _retiradas.add(pedidoId);
+    _alteracoes.avisar();
   }
 
   @override
@@ -602,6 +896,7 @@ class MockKisaluRepository implements KisaluRepository {
     if (proposta.valorFechado <= 0) {
       throw const ValidacaoException('Indique o valor da proposta.');
     }
+    _retiradas.remove(proposta.pedidoId);
     _propostasEnviadas.add(proposta);
   }
 
@@ -659,8 +954,18 @@ class MockKisaluRepository implements KisaluRepository {
   /// Qualquer código de 6 dígitos confirma o trabalho `tp1`, exceto
   /// "000000" (para simular o erro).
   @override
-  Future<ServicoConfirmado> confirmarServicoComCodigo(String codigo) async {
+  Future<ServicoConfirmado> confirmarServicoComCodigo(
+    String codigo, {
+    MeioPagamento meio = MeioPagamento.dinheiro,
+  }) async {
     await _espera();
+    final alvo = MockPainelProfissional.servicoConfirmado.pedidoId;
+    if (_alteracoesPreco[alvo]?.any((a) => a.pendente) ?? false) {
+      throw const ConflitoException(
+        'Há uma alteração de preço à espera do cliente. Peça-lhe que '
+        'responda primeiro.',
+      );
+    }
     final limpo = codigo.replaceAll(RegExp(r'\s+'), '');
     if (!RegExp(r'^\d{6}$').hasMatch(limpo)) {
       throw const ValidacaoException(
@@ -716,6 +1021,28 @@ class MockKisaluRepository implements KisaluRepository {
   }
 
   @override
+  Future<Mensagem> enviarFotoConversa(
+    String conversaId,
+    FotoEscolhida foto,
+  ) async {
+    await _espera();
+    final i = _conversas.indexWhere((c) => c.id == conversaId);
+    if (i < 0) throw const NaoEncontradoException();
+    final atual = _conversas[i];
+    final mensagem = Mensagem(
+      id: 'm${atual.mensagens.length + 1}',
+      texto: '',
+      minha: true,
+      enviadaEm: agora(),
+      // Sem servidor: a bolha mostra o ícone de foto.
+      fotoUrl: 'memoria://${foto.nome}',
+    );
+    _conversas[i] = atual.copyWith(mensagens: [...atual.mensagens, mensagem]);
+    _alteracoes.avisar();
+    return mensagem;
+  }
+
+  @override
   Future<Mensagem> enviarMensagem(String conversaId, String texto) async {
     await _espera();
     final i = _conversas.indexWhere((c) => c.id == conversaId);
@@ -751,6 +1078,15 @@ class MockKisaluRepository implements KisaluRepository {
   }
 
   // ------------------------------------------------- Notificações e Ajuda
+
+  @override
+  Future<void> marcarNotificacaoLida(String id) async {
+    await _espera();
+    final i = _notificacoes.indexWhere((n) => n.id == id);
+    if (i < 0 || _notificacoes[i].lida) return;
+    _notificacoes[i] = _notificacoes[i].lidaAgora();
+    _alteracoes.avisar();
+  }
 
   @override
   Future<CaixaNotificacoes> notificacoes() async {

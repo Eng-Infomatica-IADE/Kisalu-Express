@@ -1,4 +1,5 @@
 import 'json_leitura.dart';
+import 'nova_proposta.dart';
 
 /// Pedido de um cliente visto pelo profissional (ecrãs 14 e 15). Só tem a
 /// zona e a distância: nunca a morada nem o contacto do cliente (RNF10).
@@ -13,6 +14,7 @@ class PedidoPerto {
     required this.publicadoEm,
     this.descricao = '',
     this.novo = false,
+    this.minhaProposta,
   });
 
   /// PedidoPertoJSON, ou o PedidoJSON de `GET /pedidos/:id` visto pelo
@@ -27,6 +29,11 @@ class PedidoPerto {
     quando: JsonLeitura.dataOuNull(j['data_pretendida']),
     publicadoEm: JsonLeitura.data(j['publicado_em'] ?? j['criado_em']),
     novo: JsonLeitura.booleano(j['novo']),
+    // No detalhe, o profissional só vê as suas propostas.
+    minhaProposta: JsonLeitura.lista(j['propostas'], (p) => p)
+        .where((p) => p['estado'] == 'enviada')
+        .map(PropostaEnviada.fromJson)
+        .firstOrNull,
   );
 
   final String id;
@@ -48,4 +55,20 @@ class PedidoPerto {
 
   /// Ainda não visto: mostra a etiqueta NOVO.
   final bool novo;
+
+  /// Proposta já enviada e ainda sem resposta; null se ainda não propôs.
+  final PropostaEnviada? minhaProposta;
+
+  PedidoPerto comProposta(PropostaEnviada? proposta) => PedidoPerto(
+    id: id,
+    titulo: titulo,
+    categoriaId: categoriaId,
+    zona: zona,
+    distanciaKm: distanciaKm,
+    quando: quando,
+    publicadoEm: publicadoEm,
+    descricao: descricao,
+    novo: novo,
+    minhaProposta: proposta,
+  );
 }

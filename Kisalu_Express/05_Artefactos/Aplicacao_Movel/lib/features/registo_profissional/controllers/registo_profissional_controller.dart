@@ -4,6 +4,7 @@ import '../../../core/state/estado_ui.dart';
 import '../../../core/validators/k_validators.dart';
 import '../../../data/repositories/kisalu_repository.dart';
 import '../../../models/categoria.dart';
+import '../../../models/foto_escolhida.dart';
 import '../../../models/registo_profissional.dart';
 
 /// Dados do ecrã 12 prontos a desenhar.
@@ -40,6 +41,13 @@ class RegistoProfissionalController extends ChangeNotifier {
   int raioKm = 10;
   bool mostrarTodos = false;
   bool aGuardar = false;
+
+  /// "Adicionar fotografia" (opcional): segue para `PUT /eu/foto` ao
+  /// continuar; se falhar, o registo avança na mesma.
+  FotoEscolhida? foto;
+  bool fotoFalhou = false;
+
+  void escolherFoto(FotoEscolhida nova) => _definir(() => foto = nova);
 
   String? erroNome;
   String? erroServicos;
@@ -154,12 +162,33 @@ class RegistoProfissionalController extends ChangeNotifier {
           raioKm: raioKm,
         ),
       );
+      if (foto case final f?) {
+        try {
+          await _repositorio.mudarFotoPerfil(f);
+        } on KisaluException {
+          fotoFalhou = true;
+        }
+      }
       _definir(() => aGuardar = false);
       return true;
     } on KisaluException catch (e) {
+      // DADOS_INVALIDOS: cada mensagem debaixo do seu campo (F-01f).
+      final campos = e is ValidacaoException
+          ? e.campos
+          : const <String, String>{};
       _definir(() {
         aGuardar = false;
-        erroGeral = e.mensagem;
+        erroNome = campos['nome_completo'] ?? erroNome;
+        erroServicos = campos['categorias'] ?? erroServicos;
+        erroAnos = campos['anos_experiencia'] ?? erroAnos;
+        erroZona = campos['zona'] ?? erroZona;
+        final conhecidos = {
+          'nome_completo',
+          'categorias',
+          'anos_experiencia',
+          'zona',
+        };
+        erroGeral = campos.keys.any(conhecidos.contains) ? null : e.mensagem;
       });
       return false;
     }

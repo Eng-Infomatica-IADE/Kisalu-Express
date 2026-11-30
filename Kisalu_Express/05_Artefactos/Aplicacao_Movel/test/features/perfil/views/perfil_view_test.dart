@@ -35,6 +35,10 @@ void main() {
       '/ajuda',
       '/notificacoes',
       '/registo-profissional',
+      '/conta/dados',
+      '/conta/moradas',
+      '/conta/favoritos',
+      '/conta/privacidade',
     ],
   );
 
@@ -68,12 +72,20 @@ void main() {
     expect(find.textContaining('923000000'), findsNothing);
   });
 
-  testWidgets('as linhas do menu sem ecrã mostram "Em breve"', (t) async {
-    await abrir(t);
-    await t.tap(find.text('Os meus dados'));
-    await t.pump();
-    expect(find.text('Em breve'), findsOneWidget);
-  });
+  for (final (linha, destino) in [
+    ('Os meus dados', '/conta/dados'),
+    ('Moradas guardadas', '/conta/moradas'),
+    ('Profissionais favoritos', '/conta/favoritos'),
+    ('Privacidade e dados', '/conta/privacidade'),
+  ]) {
+    testWidgets('"$linha" abre $destino (F-01o)', (t) async {
+      await abrir(t);
+      await t.ensureVisible(find.text(linha));
+      await t.tap(find.text(linha));
+      await t.pumpAndSettle();
+      expect(find.text('DESTINO $destino'), findsOneWidget);
+    });
+  }
 
   testWidgets('"Ajuda e apoio" e "Notificações" abrem os seus ecrãs', (
     t,

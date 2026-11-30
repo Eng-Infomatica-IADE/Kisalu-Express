@@ -44,7 +44,13 @@ class EnviarPropostaController extends ChangeNotifier {
   final Map<ComponenteValor, String?> erros = {};
   ChegadaProposta chegada = ChegadaProposta.quarentaMinutos;
   bool aEnviar = false;
+  bool aRetirar = false;
   String? erroGeral;
+
+  /// Proposta já enviada (F-01k): o ecrã passa a corrigi-la.
+  PropostaEnviada? enviada;
+
+  bool get aCorrigir => enviada != null;
 
   /// Soma dos componentes válidos.
   int get valorFechado => valores.values.fold(0, (soma, v) => soma + (v ?? 0));
@@ -61,13 +67,20 @@ class EnviarPropostaController extends ChangeNotifier {
           ),
         );
       }
-      final rascunho = await _repositorio.rascunhoProposta(pedidoId);
+      final ja = pedido.minhaProposta;
+      final rascunho = ja == null
+          ? await _repositorio.rascunhoProposta(pedidoId)
+          : null;
       final agora = _repositorio.agora();
       _definir(() {
-        valores[ComponenteValor.maoDeObra] = rascunho?.maoDeObra ?? 0;
-        valores[ComponenteValor.material] = rascunho?.material ?? 0;
-        valores[ComponenteValor.deslocacao] = rascunho?.deslocacao ?? 0;
-        chegada = rascunho?.chegada ?? chegada;
+        enviada = ja;
+        valores[ComponenteValor.maoDeObra] =
+            ja?.maoDeObra ?? rascunho?.maoDeObra ?? 0;
+        valores[ComponenteValor.material] =
+            ja?.material ?? rascunho?.material ?? 0;
+        valores[ComponenteValor.deslocacao] =
+            ja?.deslocacao ?? rascunho?.deslocacao ?? 0;
+        chegada = ja?.chegada ?? rascunho?.chegada ?? chegada;
         estado = Sucesso(EnviarPropostaDados(pedido: pedido, agora: agora));
       });
     } on KisaluException catch (e) {
@@ -131,25 +144,65 @@ class EnviarPropostaController extends ChangeNotifier {
       erroGeral = null;
     });
     try {
-      await _repositorio.enviarProposta(
-        NovaProposta(
-          pedidoId: pedidoId,
-          maoDeObra: valores[ComponenteValor.maoDeObra]!,
-          material: valores[ComponenteValor.material]!,
-          deslocacao: valores[ComponenteValor.deslocacao]!,
-          chegada: chegada,
-        ),
+      final proposta = NovaProposta(
+        pedidoId: pedidoId,
+        maoDeObra: valores[ComponenteValor.maoDeObra]!,
+        material: valores[ComponenteValor.material]!,
+        deslocacao: valores[ComponenteValor.deslocacao]!,
+        chegada: chegada,
       );
+      final ja = enviada;
+      if (ja == null) {
+        await _repositorio.enviarProposta(proposta);
+      } else {
+        await _repositorio.corrigirProposta(ja.id, proposta);
+      }
       _definir(() => aEnviar = false);
       return true;
     } on KisaluException catch (e) {
+      // DADOS_INVALIDOS: cada mensagem debaixo do seu valor (F-01f).
+      final campos = e is ValidacaoException ? e.campos : const {};
       _definir(() {
         aEnviar = false;
+        for (final MapEntry(key: campo, value: c) in _camposApi.entries) {
+          if (campos[campo] case final String m) erros[c] = m;
+        }
+        erroGeral = campos.isEmpty ? e.mensagem : null;
+      });
+      return false;
+    }
+  }
+
+  /// "Retirar proposta" (F-01k). Devolve true se foi retirada.
+  Future<bool> retirar() async {
+    final ja = enviada;
+    if (ja == null || aRetirar) return false;
+    _definir(() {
+      aRetirar = true;
+      erroGeral = null;
+    });
+    try {
+      await _repositorio.retirarProposta(ja.id);
+      _definir(() {
+        aRetirar = false;
+        enviada = null;
+      });
+      return true;
+    } on KisaluException catch (e) {
+      _definir(() {
+        aRetirar = false;
         erroGeral = e.mensagem;
       });
       return false;
     }
   }
+
+  /// Nome do campo no JSON da API → componente do ecrã.
+  static const _camposApi = {
+    'valor_mao_obra': ComponenteValor.maoDeObra,
+    'valor_material': ComponenteValor.material,
+    'valor_deslocacao': ComponenteValor.deslocacao,
+  };
 
   void _definir(VoidCallback alterar) {
     if (_terminado) return;

@@ -43,6 +43,18 @@ export const env = {
   /** Origens autorizadas pelo CORS (separadas por vírgulas). Vazio = todas, só fora de produção. */
   corsOrigins: (process.env.CORS_ORIGINS ?? '').split(',').map((o) => o.trim()).filter(Boolean),
   uploadMaxMb: num('UPLOAD_MAX_MB', 5),
+  /** Conta de admin criada (ou promovida) no arranque da API. Vazio = nenhuma. */
+  admin: {
+    email: process.env.ADMIN_EMAIL ?? '',
+    telemovel: process.env.ADMIN_TELEMOVEL ?? '',
+    nome: process.env.ADMIN_NOME ?? '',
+    /** Senha para POST /auth/admin/login (mín. 12 caracteres). Só o hash fica na base de dados. */
+    senha: process.env.ADMIN_SENHA ?? '',
+    /** Validade da sessão aberta com email e senha */
+    sessaoHoras: num('ADMIN_SESSAO_HORAS', 12),
+    /** Tentativas erradas por email em 15 minutos antes de bloquear a entrada (429) */
+    maxTentativas: num('ADMIN_MAX_TENTATIVAS', 5),
+  },
 };
 
 export const isProduction = env.nodeEnv === 'production';

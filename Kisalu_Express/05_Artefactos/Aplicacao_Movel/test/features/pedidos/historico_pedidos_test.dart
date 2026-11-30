@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -209,6 +210,30 @@ void main() {
       expect(find.text('KX-301854'), findsOneWidget);
       expect(find.text('Partilhar'), findsOneWidget);
       expect(find.text('Reportar problema'), findsOneWidget);
+    });
+
+    testWidgets('Partilhar copia o comprovativo (F-01p)', (tester) async {
+      String? copiado;
+      final mensageiro = tester.binding.defaultBinaryMessenger;
+      mensageiro.setMockMethodCallHandler(SystemChannels.platform, (c) async {
+        if (c.method == 'Clipboard.setData') {
+          copiado = (c.arguments as Map)['text'] as String;
+        }
+        return null;
+      });
+      addTearDown(
+        () =>
+            mensageiro.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      _ecra(tester);
+      await tester.pumpWidget(_app(MockKisaluRepository()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ver comprovativo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Partilhar'));
+      await tester.pumpAndSettle();
+      expect(copiado, contains('KX-301854'));
+      expect(find.textContaining('Comprovativo copiado'), findsOneWidget);
     });
 
     testWidgets('estado de erro mostra Tentar outra vez', (tester) async {

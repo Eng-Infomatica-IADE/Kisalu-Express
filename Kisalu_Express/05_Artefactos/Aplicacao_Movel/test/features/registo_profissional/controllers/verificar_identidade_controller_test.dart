@@ -4,6 +4,7 @@ import 'package:kisalu_express/data/repositories/kisalu_repository.dart';
 import 'package:kisalu_express/data/repositories/mock_kisalu_repository.dart';
 import 'package:kisalu_express/features/registo_profissional/controllers/verificar_identidade_controller.dart';
 import 'package:kisalu_express/models/verificacao_identidade.dart';
+import 'package:kisalu_express/services/seletor_fotos.dart';
 
 class _SemRede extends MockKisaluRepository {
   @override
@@ -44,7 +45,7 @@ void main() {
   test('adicionar o rosto completa e permite enviar', () async {
     final c = novo(MockKisaluRepository());
     await c.carregar();
-    await c.adicionarFotoRosto();
+    await c.adicionarFotoRosto(SeletorFotosSimulado.exemplo);
     final v = (c.estado as Sucesso<VerificacaoIdentidade>).dados;
     expect(v.completa, isTrue);
     expect(await c.enviar(), isTrue);
@@ -54,8 +55,8 @@ void main() {
   test('adicionar o rosto duas vezes é inofensivo', () async {
     final c = novo(MockKisaluRepository());
     await c.carregar();
-    await c.adicionarFotoRosto();
-    await c.adicionarFotoRosto();
+    await c.adicionarFotoRosto(SeletorFotosSimulado.exemplo);
+    await c.adicionarFotoRosto(SeletorFotosSimulado.exemplo);
     expect((c.estado as Sucesso<VerificacaoIdentidade>).dados.completa, isTrue);
   });
 }

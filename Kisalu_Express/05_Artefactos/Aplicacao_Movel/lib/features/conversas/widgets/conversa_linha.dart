@@ -49,7 +49,11 @@ class ConversaLinha extends StatelessWidget {
           ),
           child: Row(
             children: [
-              KAvatar(nome: nome, tamanho: K.avatarCartao),
+              KAvatar(
+                nome: nome,
+                tamanho: K.avatarCartao,
+                fotoUrl: conversa.interlocutor.fotoUrl,
+              ),
               const SizedBox(width: K.s12),
               Expanded(
                 child: Column(

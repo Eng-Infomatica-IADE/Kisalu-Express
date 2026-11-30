@@ -10,9 +10,12 @@ import '../../../models/profissional.dart';
 /// Cabeçalho laranja (gradiente) com voltar e VERIFICADO, e o cartão do
 /// profissional sobreposto (ecrã 03).
 class CabecalhoPerfil extends StatelessWidget {
-  const CabecalhoPerfil({super.key, required this.profissional});
+  const CabecalhoPerfil({super.key, required this.profissional, this.acao});
 
   final Profissional profissional;
+
+  /// Botão à direita do voltar (o coração dos favoritos, F-01o).
+  final Widget? acao;
 
   /// Folga do alvo de 48 dp à volta do quadrado do voltar.
   static const _folga = (K.alvoMinimo - K.botaoIcone) / 2;
@@ -49,7 +52,19 @@ class CabecalhoPerfil extends StatelessWidget {
             children: [
               const KBackButton(),
               const Spacer(),
-              if (p.verificado) KStatusBadge.verificado(sobreCor: true),
+              if (p.verificado)
+                // Flexível: com texto a 200 % e o coração, o selo encolhe.
+                Flexible(
+                  flex: 1000,
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: KStatusBadge.verificado(sobreCor: true),
+                    ),
+                  ),
+                ),
+              if (acao case final a?) ...[const SizedBox(width: K.s8), a],
             ],
           ),
         ),
@@ -87,7 +102,7 @@ class _CartaoPerfil extends StatelessWidget {
         ),
         child: Column(
           children: [
-            KAvatar(nome: p.nome, tamanho: K.avatarGrande),
+            KAvatar(nome: p.nome, tamanho: K.avatarGrande, fotoUrl: p.fotoUrl),
             const SizedBox(height: K.s12 + K.s4 - 1),
             Semantics(
               header: true,

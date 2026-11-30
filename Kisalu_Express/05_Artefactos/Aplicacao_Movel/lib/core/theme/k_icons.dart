@@ -36,6 +36,7 @@ abstract final class KIcons {
   static const pedirDeNovo = LucideIcons.rotateCcw;
   static const aviso = LucideIcons.triangleAlert;
   static const foto = LucideIcons.camera;
+  static const galeria = LucideIcons.image;
   static const enviar = LucideIcons.send;
   static const sair = LucideIcons.logOut;
   static const editar = LucideIcons.pencil;

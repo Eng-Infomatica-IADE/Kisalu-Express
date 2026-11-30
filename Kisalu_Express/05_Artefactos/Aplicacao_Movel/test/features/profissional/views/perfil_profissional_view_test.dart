@@ -111,11 +111,19 @@ void main() {
     expect(find.text('DESTINO /novo-pedido'), findsOneWidget);
   });
 
-  testWidgets('"Ver todos" mostra "Em breve"', (t) async {
+  testWidgets('"Ver todos" abre a folha dos trabalhos (F-01p)', (t) async {
     await abrir(t);
     await t.tap(find.text('Ver todos (41)'));
-    await t.pump();
-    expect(find.text('Em breve'), findsOneWidget);
+    await t.pumpAndSettle();
+    expect(find.text('Trabalhos feitos'), findsNWidgets(2));
+  });
+
+  testWidgets('"Ver todas" abre as avaliações (F-01p)', (t) async {
+    await abrir(t);
+    await t.scrollUntilVisible(find.text('Ver todas'), 300);
+    await t.tap(find.text('Ver todas'));
+    await t.pumpAndSettle();
+    expect(find.text('Todas as avaliações'), findsOneWidget);
   });
 
   testWidgets('profissional inexistente mostra "não encontrado"', (t) async {

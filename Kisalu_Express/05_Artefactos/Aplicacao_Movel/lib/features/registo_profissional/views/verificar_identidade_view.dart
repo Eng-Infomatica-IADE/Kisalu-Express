@@ -10,6 +10,7 @@ import '../../../core/theme/k_typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/kisalu_repository.dart';
 import '../../../models/verificacao_identidade.dart';
+import '../../../services/seletor_fotos.dart';
 import '../controllers/verificar_identidade_controller.dart';
 import '../widgets/linha_documento.dart';
 
@@ -76,9 +77,21 @@ class _Passo extends StatelessWidget {
 
   Future<void> _adicionarDocumento(BuildContext context) async {
     final c = context.read<VerificarIdentidadeController>();
-    final guardado = await c.adicionarDocumento();
+    if (c.aAdicionar) return;
+    final foto = await SeletorFotos.de(context).escolher(OrigemFoto.camara);
+    if (foto == null || !context.mounted) return;
+    final guardado = await c.adicionarDocumento(foto);
     if (!guardado || !context.mounted) return;
     mostrarKSnack(context, 'Documento guardado.');
+  }
+
+  Future<void> _adicionarRosto(BuildContext context) async {
+    final c = context.read<VerificarIdentidadeController>();
+    if (c.aAdicionar) return;
+    final foto = await SeletorFotos.de(context)
+        .escolher(OrigemFoto.camara, frontal: true);
+    if (foto == null || !context.mounted) return;
+    await c.adicionarFotoRosto(foto);
   }
 
   @override
@@ -130,7 +143,7 @@ class _Passo extends StatelessWidget {
                         enviado: verificacao.rostoEnviado,
                         onTap: verificacao.rostoEnviado
                             ? null
-                            : c.adicionarFotoRosto,
+                            : () => _adicionarRosto(context),
                       ),
                     ],
                   ),

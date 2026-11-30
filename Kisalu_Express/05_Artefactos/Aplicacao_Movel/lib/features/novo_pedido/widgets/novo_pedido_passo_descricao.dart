@@ -36,6 +36,14 @@ class _NovoPedidoPassoDescricaoState extends State<NovoPedidoPassoDescricao> {
     super.dispose();
   }
 
+  Future<void> _adicionarFoto(
+    BuildContext context,
+    NovoPedidoController c,
+  ) async {
+    final foto = await escolherKFoto(context);
+    if (foto != null && context.mounted) c.adicionarFoto(foto);
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.watch<NovoPedidoController>();
@@ -106,10 +114,10 @@ class _NovoPedidoPassoDescricaoState extends State<NovoPedidoPassoDescricao> {
               larguraTotal: false,
               onPressed: c.numFotos >= NovoPedidoController.maxFotos
                   ? null
-                  : c.adicionarFoto,
+                  : () => _adicionarFoto(context, c),
             ),
             Text(fotos, style: text.bodyMedium),
-            if (c.numFotos > 0)
+            if (c.podeRemoverFoto)
               KTextLink(
                 rotulo: 'Remover',
                 pequeno: true,

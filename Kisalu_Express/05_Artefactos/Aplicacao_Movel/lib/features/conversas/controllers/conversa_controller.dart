@@ -1,6 +1,13 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../models/utilizador.dart';
+
+import '../../../models/foto_escolhida.dart';
+
+import '../../../core/router/app_routes.dart';
+
 import '../../../core/state/estado_ui.dart';
+import '../../../core/state/sondagem.dart';
 import '../../../core/validators/k_validators.dart';
 import '../../../data/repositories/kisalu_repository.dart';
 import '../../../models/conversa.dart';
@@ -8,7 +15,24 @@ import '../../../models/conversa.dart';
 /// Estado do ecrã 19 · Conversa do pedido. As mensagens enviadas ficam só em
 /// memória (mock); o limite é o de VALIDACOES.md (1 a 1.000 caracteres).
 class ConversaController extends ChangeNotifier {
-  ConversaController(this._repositorio, this.conversaId);
+  ConversaController(this._repositorio, this.conversaId) {
+    _sondagem = Sondagem.para(_repositorio, intervalo, _novas)..iniciar();
+  }
+
+  /// Chat aberto: mensagens novas (FRONTEND.md, secção 8).
+  static const intervalo = Duration(seconds: 5);
+  late final Sondagem _sondagem;
+
+  /// Releitura silenciosa: só troca se chegou alguma coisa.
+  Future<void> _novas() async {
+    if (estado is! Sucesso<Conversa> || aEnviar) return;
+    final conversa = await _repositorio.conversa(conversaId);
+    if (conversa == null) return;
+    _definir(() => estado = Sucesso(conversa));
+    if (conversa.naoLidas > 0) {
+      await _repositorio.marcarConversaLida(conversaId);
+    }
+  }
 
   final KisaluRepository _repositorio;
   final String conversaId;
@@ -81,6 +105,42 @@ class ConversaController extends ChangeNotifier {
     }
   }
 
+  /// "Foto" na barra de escrita (F-01p). Devolve true se seguiu.
+  Future<bool> enviarFoto(FotoEscolhida foto) async {
+    if (aEnviar || estado is! Sucesso<Conversa>) return false;
+    _definir(() {
+      aEnviar = true;
+      erro = null;
+    });
+    try {
+      await _repositorio.enviarFotoConversa(conversaId, foto);
+      final atualizada = await _repositorio.conversa(conversaId);
+      _definir(() {
+        aEnviar = false;
+        if (atualizada != null) estado = Sucesso(atualizada);
+      });
+      return true;
+    } on KisaluException catch (e) {
+      _definir(() {
+        aEnviar = false;
+        erro = e.mensagem;
+      });
+      return false;
+    }
+  }
+
+  /// Onde leva "Ver o pedido": o detalhe 04 (cliente) ou o trabalho
+  /// (profissional). null sem pedido.
+  String? get destinoPedido {
+    final c = estado;
+    if (c is! Sucesso<Conversa>) return null;
+    final id = c.dados.pedidoId;
+    if (id == null) return null;
+    return _repositorio.perfilAtivo == PerfilUtilizador.profissional
+        ? AppRoutes.trabalho(id)
+        : AppRoutes.pedido(id);
+  }
+
   void _definir(VoidCallback alterar) {
     if (_terminado) return;
     alterar();
@@ -89,6 +149,7 @@ class ConversaController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _sondagem.parar();
     _terminado = true;
     super.dispose();
   }

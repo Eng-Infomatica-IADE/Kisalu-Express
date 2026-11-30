@@ -1,8 +1,8 @@
 import 'avaliacao.dart';
 import 'json_leitura.dart';
 
-/// Trabalho feito com foto confirmada por QR (ecrã 03). A foto real virá do
-/// backend; até lá só há a legenda.
+/// Trabalho feito com foto confirmada por QR (ecrã 03). Com os dados
+/// fictícios só há a legenda.
 class TrabalhoFeito {
   const TrabalhoFeito({required this.id, required this.legenda, this.fotoUrl});
 
@@ -10,7 +10,7 @@ class TrabalhoFeito {
   factory TrabalhoFeito.fromJson(Map<String, dynamic> j) => TrabalhoFeito(
     id: JsonLeitura.id(j['id']),
     legenda: JsonLeitura.texto(j['legenda']),
-    fotoUrl: JsonLeitura.textoOuNull(j['url']),
+    fotoUrl: JsonLeitura.fotoUrl(j['url']),
   );
 
   final String id;
@@ -36,6 +36,7 @@ class Profissional {
     this.trabalhosFeitos = const [],
     this.totalTrabalhosFeitos = 0,
     this.avaliacoes = const [],
+    this.fotoUrl,
   });
 
   /// ProfissionalResumo ou ProfissionalDetalhe. Campos em falta ou `null`
@@ -64,6 +65,7 @@ class Profissional {
           JsonLeitura.inteiroOuNull(j['total_trabalhos_feitos']) ??
           trabalhos.length,
       avaliacoes: JsonLeitura.lista(j['avaliacoes'], Avaliacao.fromJson),
+      fotoUrl: JsonLeitura.fotoUrl(j['foto_url']),
     );
   }
 
@@ -90,6 +92,9 @@ class Profissional {
 
   /// Avaliações recentes.
   final List<Avaliacao> avaliacoes;
+
+  /// Foto de perfil (URL completo); null → iniciais.
+  final String? fotoUrl;
 
   /// "Joaquim Manuel" → "Joaquim M."
   String get nomeCurto {

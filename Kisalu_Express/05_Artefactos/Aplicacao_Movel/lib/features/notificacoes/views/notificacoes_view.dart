@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/router/app_routes.dart';
 import '../../../core/theme/k_colors.dart';
 import '../../../core/theme/k_icons.dart';
 import '../../../core/theme/k_tokens.dart';
@@ -37,7 +39,16 @@ class _Corpo extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: [
-            const KTopBar(titulo: 'Notificações'),
+            KTopBar(
+              titulo: 'Notificações',
+              acao: c.temPorLer
+                  ? KIconButton(
+                      icone: KIcons.concluido,
+                      rotulo: 'Marcar todas como lidas',
+                      onPressed: c.marcarTodas,
+                    )
+                  : null,
+            ),
             Expanded(
               child: KEstadoBuilder<List<Notificacao>>(
                 estado: c.estado,
@@ -65,8 +76,19 @@ class _Corpo extends StatelessWidget {
                     padding: EdgeInsets.fromLTRB(margem, K.s8, margem, K.s24),
                     itemCount: lista.length,
                     separatorBuilder: (_, _) => const SizedBox(height: K.s12),
-                    itemBuilder: (_, i) =>
-                        _Linha(notificacao: lista[i], agora: c.agora),
+                    itemBuilder: (context, i) => _Linha(
+                      notificacao: lista[i],
+                      agora: c.agora,
+                      onTap: () {
+                        final rota = c.abrir(lista[i]);
+                        if (rota == null) return;
+                        // Pedido e QR vivem nos separadores; o resto empilha.
+                        final separador =
+                            rota.startsWith('${AppRoutes.pedidos}/') ||
+                            rota.startsWith(AppRoutes.qr);
+                        separador ? context.go(rota) : context.push(rota);
+                      },
+                    ),
                   ),
                 ),
               ),
@@ -79,10 +101,15 @@ class _Corpo extends StatelessWidget {
 }
 
 class _Linha extends StatelessWidget {
-  const _Linha({required this.notificacao, required this.agora});
+  const _Linha({
+    required this.notificacao,
+    required this.agora,
+    required this.onTap,
+  });
 
   final Notificacao notificacao;
   final DateTime agora;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -90,6 +117,7 @@ class _Linha extends StatelessWidget {
     final nova = !notificacao.lida;
     return KCard(
       destacado: nova,
+      onTap: onTap,
       rotuloSemantico:
           '${nova ? 'Nova. ' : ''}${notificacao.titulo}. ${notificacao.corpo}',
       child: Row(

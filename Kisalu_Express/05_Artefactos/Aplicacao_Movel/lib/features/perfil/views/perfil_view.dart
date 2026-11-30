@@ -58,8 +58,6 @@ class _Perfil extends StatelessWidget {
   final PerfilDados dados;
   final double margem;
 
-  void _emBreve(BuildContext context) => mostrarKSnack(context, 'Em breve');
-
   Future<void> _mudar(BuildContext context) async {
     final destino = await context.read<PerfilController>().mudarPerfil();
     if (!context.mounted) return;
@@ -119,7 +117,6 @@ class _Perfil extends StatelessWidget {
     final u = dados.utilizador;
     final emModoProfissional =
         dados.perfilAtivo == PerfilUtilizador.profissional;
-    void emBreve() => _emBreve(context);
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(margem, K.s8 + 2, margem, K.s24),
       child: Column(
@@ -136,7 +133,11 @@ class _Perfil extends StatelessWidget {
           KCard(
             child: Row(
               children: [
-                KAvatar(nome: u.nomeCompleto, tamanho: K.avatarPerfil),
+                KAvatar(
+                  nome: u.nomeCompleto,
+                  tamanho: K.avatarPerfil,
+                  fotoUrl: u.fotoUrl,
+                ),
                 const SizedBox(width: K.s16),
                 Expanded(
                   child: Column(
@@ -171,20 +172,22 @@ class _Perfil extends StatelessWidget {
                 LinhaMenuPerfil(
                   icone: KIcons.perfil,
                   titulo: 'Os meus dados',
-                  onTap: emBreve,
+                  onTap: () => context.push(AppRoutes.meusDados),
                 ),
                 LinhaMenuPerfil(
                   icone: KIcons.localizacao,
                   titulo: 'Moradas guardadas',
                   descricao: KFormat.moradas(u.moradasGuardadas),
-                  onTap: emBreve,
+                  onTap: () => context.push(AppRoutes.moradas),
                 ),
-                LinhaMenuPerfil(
-                  icone: KIcons.favorito,
-                  titulo: 'Profissionais favoritos',
-                  descricao: '${u.favoritos} guardados',
-                  onTap: emBreve,
-                ),
+                // Os favoritos são só do cliente (RF13).
+                if (!emModoProfissional)
+                  LinhaMenuPerfil(
+                    icone: KIcons.favorito,
+                    titulo: 'Profissionais favoritos',
+                    descricao: '${u.favoritos} guardados',
+                    onTap: () => context.push(AppRoutes.favoritos),
+                  ),
                 LinhaMenuPerfil(
                   icone: KIcons.notificacoes,
                   titulo: 'Notificações',
@@ -198,7 +201,7 @@ class _Perfil extends StatelessWidget {
                 LinhaMenuPerfil(
                   icone: KIcons.cadeado,
                   titulo: 'Privacidade e dados',
-                  onTap: emBreve,
+                  onTap: () => context.push(AppRoutes.privacidade),
                 ),
               ],
             ),

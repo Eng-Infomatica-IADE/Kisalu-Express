@@ -7,6 +7,8 @@ import '../../models/comprovativo.dart';
 import '../../models/conversa.dart';
 import '../../models/estado_pedido.dart';
 import '../../models/estatisticas_avaliacoes.dart';
+import '../../models/foto_escolhida.dart';
+import '../../models/morada.dart';
 import '../../models/mensagem.dart';
 import '../../models/notificacao.dart';
 import '../../models/novo_pedido.dart';
@@ -18,6 +20,7 @@ import '../../models/pedido_perto.dart';
 import '../../models/pergunta_ajuda.dart';
 import '../../models/pin_mapa.dart';
 import '../../models/profissional.dart';
+import '../../models/reclamacao.dart';
 import '../../models/registo_profissional.dart';
 import '../../models/resultado_reporte.dart';
 import '../../models/servico_confirmado.dart';
@@ -105,6 +108,10 @@ abstract interface class KisaluRepository {
   /// Ordenados por distância.
   Future<List<Profissional>> profissionaisPertoDeSi();
 
+  /// 21 · Profissionais cujo nome ou serviço tem o termo (F-01m), os mais
+  /// bem avaliados primeiro.
+  Future<List<Profissional>> pesquisarProfissionais(String termo);
+
   // ----------------------------------------------------- 03 · Profissional
 
   /// null → "não encontrado".
@@ -113,6 +120,13 @@ abstract interface class KisaluRepository {
   /// 03 · "Avaliações em números" (média, desvio padrão, intervalo de
   /// confiança, distribuição). null → "não encontrado".
   Future<EstatisticasAvaliacoes?> estatisticasAvaliacoes(String profissionalId);
+
+  /// 03 · "Ver todas" as avaliações, por páginas (F-01p).
+  Future<List<Avaliacao>> avaliacoesProfissional(
+    String profissionalId, {
+    int offset = 0,
+    int limit = 20,
+  });
 
   // ------------------------------------------------- 04 · Pedido e propostas
 
@@ -134,7 +148,13 @@ abstract interface class KisaluRepository {
 
   /// 04 · "Editar pedido": grava as alterações (PATCH) enquanto não há
   /// proposta aceite. A zona fica a mesma. Devolve o pedido atualizado.
+  /// As [NovoPedido.fotos] novas juntam-se às que já lá estão; se falharem,
+  /// lança [ValidacaoException] (as alterações já ficaram gravadas).
   Future<Pedido> editarPedido(String pedidoId, NovoPedido alteracoes);
+
+  /// 04 · Abre (ou reaproveita) a conversa com o profissional de uma
+  /// proposta, antes de aceitar (F-01l). Devolve o id da conversa.
+  Future<String> abrirConversa(String pedidoId, String profissionalId);
 
   /// 07 · "Pedir de novo": novo pedido pré-preenchido a partir de um antigo.
   Future<NovoPedido> pedirDeNovo(String pedidoId);
@@ -150,7 +170,12 @@ abstract interface class KisaluRepository {
 
   /// 05 e 07 · "Reportar problema" (prazo de 7 dias, RF11). Lança
   /// [ValidacaoException] com a mensagem da API se a garantia acabou (422).
-  Future<ResultadoReporte> reportarProblema(String pedidoId, String descricao);
+  /// A [foto] é opcional e só a equipa a vê.
+  Future<ResultadoReporte> reportarProblema(
+    String pedidoId,
+    String descricao, {
+    FotoEscolhida? foto,
+  });
 
   // ---------------------------------------------------------- 06 · Avaliar
 
@@ -182,7 +207,10 @@ abstract interface class KisaluRepository {
   /// Verifica a ligação. Lança [SemRedeException] se não houver.
   Future<void> verificarLigacao();
 
-  /// 10 · "Publicar pedido". Lança [SemRedeException] sem ligação.
+  /// 10 · "Publicar pedido" e, a seguir, as [NovoPedido.fotos]. Lança
+  /// [SemRedeException] sem ligação. Se só as fotos falharem, o pedido fica
+  /// publicado e [PedidoPublicado.fotosFalharam] é true (não se repete o
+  /// pedido).
   Future<PedidoPublicado> publicarPedido(NovoPedido novoPedido);
 
   // --------------------------------------------- 12 · 13 · Registo profissional
@@ -196,11 +224,27 @@ abstract interface class KisaluRepository {
   /// 13 · Estado dos documentos.
   Future<VerificacaoIdentidade> verificacaoIdentidade();
 
-  /// 13 · "Alterar" no documento de identidade (simulado: não há câmara).
-  Future<void> adicionarDocumento();
+  /// Profissional · pede outro preço para um trabalho aceite (motivo de 5
+  /// a 300 caracteres). Só muda se o cliente aprovar; enquanto estiver
+  /// pendente não se confirma o serviço.
+  Future<void> pedirAlteracaoPreco(
+    String pedidoId,
+    int valorNovo,
+    String motivo,
+  );
 
-  /// 13 · Simula a fotografia do rosto.
-  Future<void> adicionarFotoRosto();
+  /// Cliente · aprova ou recusa a alteração pendente do pedido.
+  Future<void> responderAlteracaoPreco(
+    String pedidoId,
+    String alteracaoId, {
+    required bool aprovar,
+  });
+
+  /// 13 · Fotografia do documento de identidade ("Alterar" substitui-a).
+  Future<void> adicionarDocumento(FotoEscolhida documento);
+
+  /// 13 · Fotografia do rosto, para comparar com o documento.
+  Future<void> adicionarFotoRosto(FotoEscolhida rosto);
 
   /// 13 · "Enviar para verificação". Lança [ValidacaoException] se falta
   /// algum documento.
@@ -239,13 +283,51 @@ abstract interface class KisaluRepository {
   /// Lança [ValidacaoException] se a etapa já não for possível.
   Future<void> mudarEtapaServico(String pedidoId, EtapaServico etapa);
 
+  /// 15 · Corrige uma proposta ainda sem resposta (`PATCH /propostas/:id`).
+  Future<void> corrigirProposta(String propostaId, NovaProposta proposta);
+
+  /// 15 · Retira uma proposta ainda sem resposta.
+  Future<void> retirarProposta(String propostaId);
+
+  // --------------------------------------------- Conta (20 · F-01o/F-01p)
+
+  /// "Os meus dados": muda o nome e o email (`PATCH /eu`).
+  Future<Utilizador> atualizarDados({required String nome, String? email});
+
+  /// Foto de perfil (`PUT /eu/foto`, multipart `foto`).
+  Future<void> mudarFotoPerfil(FotoEscolhida foto);
+
+  /// Desativa a conta e termina a sessão (`DELETE /eu`, RGPD).
+  Future<void> apagarConta();
+
+  /// Profissionais favoritos do cliente (RF13).
+  Future<List<Profissional>> favoritos();
+
+  /// Junta ou tira um profissional dos favoritos.
+  Future<void> definirFavorito(String profissionalId, {required bool favorito});
+
+  /// Moradas guardadas (RM05), a predefinida primeiro.
+  Future<List<Morada>> moradas();
+
+  /// Cria (sem id) ou atualiza uma morada.
+  Future<Morada> guardarMorada(Morada morada);
+
+  Future<void> apagarMorada(String id);
+
+  /// Ajuda · as minhas reclamações (F-01p); vazio sem sessão.
+  Future<List<Reclamacao>> minhasReclamacoes();
+
   /// Valor com que o campo do ecrã 16 arranca; null = vazio.
   Future<String?> codigoClientePredefinido();
 
   /// 16 · "Confirmar serviço" com o código de 6 dígitos que o cliente diz.
   /// O código identifica o pedido certo entre vários ativos. Lança
-  /// [ValidacaoException] se não confere.
-  Future<ServicoConfirmado> confirmarServicoComCodigo(String codigo);
+  /// [ValidacaoException] se não confere e [ConflitoException] se há uma
+  /// alteração de preço por responder. [meio] é como o cliente pagou.
+  Future<ServicoConfirmado> confirmarServicoComCodigo(
+    String codigo, {
+    MeioPagamento meio = MeioPagamento.dinheiro,
+  });
 
   /// 17 · null → "não encontrado".
   Future<ServicoConfirmado?> servicoConfirmado(String pedidoId);
@@ -263,6 +345,9 @@ abstract interface class KisaluRepository {
   /// conversa não existe.
   Future<Mensagem> enviarMensagem(String conversaId, String texto);
 
+  /// 19 · Envia uma foto na conversa (multipart `foto`, F-01p).
+  Future<Mensagem> enviarFotoConversa(String conversaId, FotoEscolhida foto);
+
   /// 19 · Ao abrir, as mensagens passam a lidas.
   Future<void> marcarConversaLida(String conversaId);
 
@@ -275,6 +360,9 @@ abstract interface class KisaluRepository {
   Future<int> notificacoesPorLer();
 
   /// Ao abrir a lista, todas passam a lidas.
+  /// Marca só a notificação [id] como lida (ao tocar nela).
+  Future<void> marcarNotificacaoLida(String id);
+
   Future<void> marcarNotificacoesLidas();
 
   /// Login e Perfil · "Ajuda" (RF16). Funciona sem sessão.

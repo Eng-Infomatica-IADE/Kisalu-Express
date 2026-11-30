@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/k_colors.dart';
@@ -9,9 +10,21 @@ import '../theme/k_typography.dart';
 /// o leitor de ecrã ignora-o. O selo Verificado fica junto ao nome, nunca
 /// por cima do avatar.
 class KAvatar extends StatelessWidget {
-  const KAvatar({super.key, required this.nome, this.tamanho = K.avatarMedio});
+  const KAvatar({
+    super.key,
+    required this.nome,
+    this.tamanho = K.avatarMedio,
+    this.fotoUrl,
+    this.fotoLocal,
+  });
 
   final String nome;
+
+  /// Foto de perfil vinda da API; sem ela (ou se falhar) mostra as iniciais.
+  final String? fotoUrl;
+
+  /// Foto acabada de escolher, ainda sem URL (tem prioridade).
+  final Uint8List? fotoLocal;
 
   /// [K.avatarPequeno] · [K.avatarMedio] · [K.avatarGrande]
   final double tamanho;
@@ -29,6 +42,38 @@ class KAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final url = fotoUrl;
+    final iniciais = _iniciais();
+    if (fotoLocal case final bytes?) {
+      return ExcludeSemantics(
+        child: ClipOval(
+          child: Image.memory(
+            bytes,
+            width: tamanho,
+            height: tamanho,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => iniciais,
+          ),
+        ),
+      );
+    }
+    if (url == null || url.isEmpty) return iniciais;
+    return ExcludeSemantics(
+      child: ClipOval(
+        child: Image.network(
+          url,
+          width: tamanho,
+          height: tamanho,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => iniciais,
+          loadingBuilder: (_, filho, progresso) =>
+              progresso == null ? filho : iniciais,
+        ),
+      ),
+    );
+  }
+
+  Widget _iniciais() {
     return ExcludeSemantics(
       child: Container(
         width: tamanho,

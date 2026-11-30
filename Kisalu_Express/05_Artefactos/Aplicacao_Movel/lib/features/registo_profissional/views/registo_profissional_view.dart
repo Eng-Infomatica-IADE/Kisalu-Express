@@ -129,6 +129,7 @@ class _FormularioState extends State<_Formulario> {
                       builder: (_, _) => KAvatar(
                         nome: _nome.text.trim().isEmpty ? '?' : _nome.text,
                         tamanho: K.avatarPerfil,
+                        fotoLocal: c.foto?.bytes,
                       ),
                     ),
                     const SizedBox(width: K.s16),
@@ -149,10 +150,14 @@ class _FormularioState extends State<_Formulario> {
                             child: Align(
                               alignment: Alignment.centerLeft,
                               child: KTextLink(
-                                rotulo: 'Adicionar fotografia',
+                                rotulo: c.foto == null
+                                    ? 'Adicionar fotografia'
+                                    : 'Mudar fotografia',
                                 grande: true,
-                                onPressed: () =>
-                                    mostrarKSnack(context, 'Em breve'),
+                                onPressed: () async {
+                                  final f = await escolherKFoto(context);
+                                  if (f != null) c.escolherFoto(f);
+                                },
                               ),
                             ),
                           ),

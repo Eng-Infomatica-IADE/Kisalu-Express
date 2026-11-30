@@ -1,3 +1,4 @@
+import 'alteracao_preco.dart';
 import 'estado_pedido.dart';
 import 'json_leitura.dart';
 import 'profissional.dart';
@@ -34,6 +35,7 @@ class Pedido {
     this.clienteTelemovel,
     this.conversaId,
     this.aceiteEm,
+    this.alteracoesPreco = const [],
   });
 
   /// PedidoJSON. Na lista, `propostas` vem vazio.
@@ -98,6 +100,10 @@ class Pedido {
       ),
       conversaId: JsonLeitura.idOuNull(j['conversa_id']),
       aceiteEm: JsonLeitura.dataOuNull(acordo?['aceite_em'] ?? j['aceite_em']),
+      alteracoesPreco: JsonLeitura.lista(
+        acordo?['alteracoes_preco'] ?? j['alteracoes_preco'],
+        AlteracaoPreco.fromJson,
+      ),
     );
   }
 
@@ -158,6 +164,13 @@ class Pedido {
   /// Quando a proposta foi aceite (a API deixa desfazer durante 5 min).
   final DateTime? aceiteEm;
 
+  /// Pedidos de outro preço do profissional (o último é o mais recente).
+  final List<AlteracaoPreco> alteracoesPreco;
+
+  /// Alteração à espera da resposta do cliente; null se não há.
+  AlteracaoPreco? get alteracaoPendente =>
+      alteracoesPreco.where((a) => a.pendente).lastOrNull;
+
   String get tituloNaLista => tituloResumo ?? titulo;
 
   /// Proposta aceite (está em [propostas] no detalhe); null se não há.
@@ -175,6 +188,7 @@ class Pedido {
     EtapaServico? etapa,
     bool? avaliado,
     DateTime? aceiteEm,
+    List<AlteracaoPreco>? alteracoesPreco,
   }) => Pedido(
     id: id,
     titulo: titulo,
@@ -202,5 +216,8 @@ class Pedido {
     clienteTelemovel: clienteTelemovel,
     conversaId: conversaId,
     aceiteEm: limparAceitacao ? null : (aceiteEm ?? this.aceiteEm),
+    alteracoesPreco: limparAceitacao
+        ? const []
+        : (alteracoesPreco ?? this.alteracoesPreco),
   );
 }

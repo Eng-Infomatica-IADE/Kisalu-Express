@@ -15,6 +15,7 @@ abstract final class MockConversas {
   static final todas = <Conversa>[
     Conversa(
       id: 'c1',
+      pedidoId: 'ped1',
       interlocutor: MockProfissionais.joaquim,
       pedidoTitulo: 'Fuga de água na cozinha',
       categoriaId: CategoriaId.canalizador,
@@ -44,6 +45,7 @@ abstract final class MockConversas {
     ),
     Conversa(
       id: 'c2',
+      pedidoId: 'ped2',
       interlocutor: MockProfissionais.carlos,
       pedidoTitulo: 'Tomada sem luz',
       categoriaId: CategoriaId.eletricista,
@@ -66,6 +68,7 @@ abstract final class MockConversas {
     ),
     Conversa(
       id: 'c3',
+      pedidoId: 'ped3',
       interlocutor: MockProfissionais.nuno,
       pedidoTitulo: 'Limpeza de AC',
       categoriaId: CategoriaId.arCond,

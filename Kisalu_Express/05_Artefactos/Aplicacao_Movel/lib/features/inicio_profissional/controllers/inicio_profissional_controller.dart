@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../core/state/estado_ui.dart';
+import '../../../core/state/sondagem.dart';
 import '../../../data/repositories/kisalu_repository.dart';
 import '../../../models/painel_profissional.dart';
 
@@ -33,7 +34,12 @@ class InicioProfissionalController extends ChangeNotifier {
     required this.saudacaoPara,
   }) {
     _repositorio.alteracoes.addListener(_aoMudar);
+    _sondagem = Sondagem.para(_repositorio, intervalo, _ler)..iniciar();
   }
+
+  /// Pedidos novos perto e sino (FRONTEND.md, secção 8).
+  static const intervalo = Duration(seconds: 30);
+  late final Sondagem _sondagem;
 
   final KisaluRepository _repositorio;
 
@@ -46,6 +52,14 @@ class InicioProfissionalController extends ChangeNotifier {
 
   /// Interruptor "Disponível para trabalhar" (muda já, sem esperar).
   bool disponivel = true;
+
+  /// "Ver todos": sem ele, o Início mostra só os [pedidosVisiveis] primeiros.
+  bool verTodos = false;
+  static const pedidosVisiveis = 3;
+
+  void mostrarTodos() {
+    if (!verTodos) _definir(() => verTodos = true);
+  }
 
   Future<void> carregar() async {
     _definir(() => estado = const Carregar());
@@ -108,6 +122,7 @@ class InicioProfissionalController extends ChangeNotifier {
   @override
   void dispose() {
     _repositorio.alteracoes.removeListener(_aoMudar);
+    _sondagem.parar();
     _terminado = true;
     super.dispose();
   }

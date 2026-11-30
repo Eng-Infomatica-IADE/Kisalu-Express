@@ -50,6 +50,9 @@ void main() {
 
   testWidgets('qualquer código válido confirma e abre o ecrã 17', (t) async {
     await abrir(t);
+    await t.ensureVisible(
+      find.widgetWithText(GestureDetector, 'Confirmar serviço'),
+    );
     await t.tap(find.widgetWithText(GestureDetector, 'Confirmar serviço'));
     await t.pumpAndSettle();
     expect(find.text('DESTINO /servico-confirmado/tp1'), findsOneWidget);
@@ -58,6 +61,9 @@ void main() {
   testWidgets('código escrito à mão com espaços também confirma', (t) async {
     await abrir(t);
     await t.enterText(find.byType(TextField), '123 456');
+    await t.ensureVisible(
+      find.widgetWithText(GestureDetector, 'Confirmar serviço'),
+    );
     await t.tap(find.widgetWithText(GestureDetector, 'Confirmar serviço'));
     await t.pumpAndSettle();
     expect(find.text('DESTINO /servico-confirmado/tp1'), findsOneWidget);
@@ -66,6 +72,9 @@ void main() {
   testWidgets('000000 mostra a mensagem e fica no ecrã', (t) async {
     await abrir(t);
     await t.enterText(find.byType(TextField), '000000');
+    await t.ensureVisible(
+      find.widgetWithText(GestureDetector, 'Confirmar serviço'),
+    );
     await t.tap(find.widgetWithText(GestureDetector, 'Confirmar serviço'));
     await t.pumpAndSettle();
     expect(
@@ -78,6 +87,9 @@ void main() {
   testWidgets('formato inválido mostra a mensagem que ensina', (t) async {
     await abrir(t);
     await t.enterText(find.byType(TextField), '482');
+    await t.ensureVisible(
+      find.widgetWithText(GestureDetector, 'Confirmar serviço'),
+    );
     await t.tap(find.widgetWithText(GestureDetector, 'Confirmar serviço'));
     await t.pumpAndSettle();
     expect(
@@ -87,6 +99,9 @@ void main() {
     await t.enterText(find.byType(TextField), '');
     await t.pump();
     expect(find.textContaining('Faltam'), findsNothing);
+    await t.ensureVisible(
+      find.widgetWithText(GestureDetector, 'Confirmar serviço'),
+    );
     await t.tap(find.widgetWithText(GestureDetector, 'Confirmar serviço'));
     await t.pumpAndSettle();
     expect(

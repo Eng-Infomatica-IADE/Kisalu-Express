@@ -102,11 +102,13 @@ void main() {
     );
   });
 
-  testWidgets('o botão da foto mostra "Em breve"', (t) async {
+  testWidgets('o botão da foto envia uma foto escolhida (F-01p)', (t) async {
     await abrir(t);
     await t.tap(find.bySemanticsLabel('Enviar fotografia'));
-    await t.pump();
-    expect(find.text('Em breve'), findsOneWidget);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Escolher da galeria'));
+    await t.pumpAndSettle();
+    expect(find.bySemanticsLabel(RegExp(r'^Você: Foto,')), findsOneWidget);
   });
 
   testWidgets('falha ao enviar mostra o aviso e não acrescenta', (t) async {

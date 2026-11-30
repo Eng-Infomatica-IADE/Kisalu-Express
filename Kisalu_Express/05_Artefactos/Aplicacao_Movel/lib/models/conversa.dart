@@ -12,6 +12,7 @@ class Conversa {
     required this.valor,
     required this.mensagens,
     this.naoLidas = 0,
+    this.pedidoId,
   });
 
   /// ConversaJSON. O `interlocutor` pode ser um profissional ou o cliente
@@ -24,6 +25,7 @@ class Conversa {
     valor: JsonLeitura.inteiroOuNull(j['valor']),
     mensagens: JsonLeitura.lista(j['mensagens'], Mensagem.fromJson),
     naoLidas: JsonLeitura.inteiro(j['nao_lidas']),
+    pedidoId: JsonLeitura.textoOuNull(j['pedido_id']),
   );
 
   final String id;
@@ -42,6 +44,9 @@ class Conversa {
   final List<Mensagem> mensagens;
   final int naoLidas;
 
+  /// Pedido da conversa (atalho "Ver o pedido").
+  final String? pedidoId;
+
   Mensagem? get ultima => mensagens.isEmpty ? null : mensagens.last;
 
   Conversa copyWith({List<Mensagem>? mensagens, int? naoLidas}) => Conversa(
@@ -52,5 +57,6 @@ class Conversa {
     valor: valor,
     mensagens: mensagens ?? this.mensagens,
     naoLidas: naoLidas ?? this.naoLidas,
+    pedidoId: pedidoId,
   );
 }

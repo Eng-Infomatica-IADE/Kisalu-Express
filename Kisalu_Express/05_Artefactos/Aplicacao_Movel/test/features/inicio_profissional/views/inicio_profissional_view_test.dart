@@ -89,13 +89,14 @@ void main() {
     expect(find.text('DESTINO /enviar-proposta/pp2'), findsOneWidget);
   });
 
-  testWidgets('"Ver todos" ainda não tem destino: mostra "Em breve"', (
-    t,
-  ) async {
+  testWidgets('"Ver todos" com tudo à vista avisa disso', (t) async {
     await abrir(t);
     await t.tap(find.text('Ver todos'));
     await t.pump();
-    expect(find.text('Em breve'), findsOneWidget);
+    expect(
+      find.text('Já está a ver todos os pedidos perto de si.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('falha ao carregar mostra o estado de erro', (t) async {

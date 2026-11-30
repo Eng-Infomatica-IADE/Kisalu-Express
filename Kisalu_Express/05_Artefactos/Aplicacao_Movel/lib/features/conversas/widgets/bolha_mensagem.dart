@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/k_colors.dart';
+import '../../../core/theme/k_icons.dart';
 import '../../../core/theme/k_tokens.dart';
 import '../../../core/utils/k_format.dart';
 import '../../../models/mensagem.dart';
@@ -30,7 +31,9 @@ class BolhaMensagem extends StatelessWidget {
         KFormat.horaRelogio(mensagem.enviadaEm) +
         (minha && mensagem.lida ? ' · Lida' : '');
     return Semantics(
-      label: '${minha ? 'Você' : 'Eles'}: ${mensagem.texto}, $hora',
+      label:
+          '${minha ? 'Você' : 'Eles'}: '
+          '${mensagem.fotoUrl != null && mensagem.texto.isEmpty ? 'Foto' : mensagem.texto}, $hora',
       excludeSemantics: true,
       child: Align(
         alignment: minha ? Alignment.centerRight : Alignment.centerLeft,
@@ -53,12 +56,21 @@ class BolhaMensagem extends StatelessWidget {
                   borderRadius: forma,
                   border: minha ? null : Border.all(color: KColors.areia200),
                 ),
-                child: Text(
-                  mensagem.texto,
-                  style: Theme.of(context).textTheme.bodyLarge!.copyWith(
-                    color: minha ? KColors.branco : KColors.ebano,
-                    height: 21 / 16,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (mensagem.fotoUrl case final url?)
+                      _Foto(url: url, minha: minha),
+                    if (mensagem.texto.isNotEmpty)
+                      Text(
+                        mensagem.texto,
+                        style: Theme.of(context).textTheme.bodyLarge!.copyWith(
+                          color: minha ? KColors.branco : KColors.ebano,
+                          height: 21 / 16,
+                        ),
+                      ),
+                  ],
                 ),
               ),
               const SizedBox(height: K.s4),
@@ -70,6 +82,37 @@ class BolhaMensagem extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Foto enviada na conversa; sem rede (ou nos dados fictícios) mostra o
+/// ícone de foto no lugar.
+class _Foto extends StatelessWidget {
+  const _Foto({required this.url, required this.minha});
+
+  final String url;
+  final bool minha;
+
+  @override
+  Widget build(BuildContext context) {
+    final icone = SizedBox.square(
+      dimension: K.alvoMinimo * 2,
+      child: Icon(
+        KIcons.foto,
+        size: K.icone24,
+        color: minha ? KColors.branco : KColors.neutro500,
+      ),
+    );
+    if (!url.startsWith('http')) return icone;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(K.raioMiniatura),
+      child: Image.network(
+        url,
+        width: K.alvoMinimo * 4,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => icone,
       ),
     );
   }

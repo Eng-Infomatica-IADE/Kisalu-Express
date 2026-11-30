@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { env, isProduction } from '../config/env';
 import { Db, execute, queryOne, transaction } from '../config/db';
 import { codigo6, sha256, uuid } from '../utils/crypto';
+import { hashSenhaFicticio, verificarSenha } from '../utils/senha';
 import { AppError, badRequest, conflict, forbidden, tooMany } from '../utils/errors';
 import { route } from '../utils/route';
 import { codigoSms, telemovelAngolano } from '../utils/validacoes';
@@ -36,22 +37,26 @@ async function garantirTelemovelLivre(tel: string, exceptoId = 0) {
   if (outro) throw conflict('Este telemóvel já está associado a outra conta.', 'TELEMOVEL_EM_USO');
 }
 
-/** Cria a sessão e devolve o JWT. O perfil ativo fica guardado na sessão. */
+/**
+ * Cria a sessão e devolve o JWT. O perfil ativo fica guardado na sessão.
+ * Por omissão dura JWT_EXPIRES_DAYS; a entrada do admin com senha passa `horas` (mais curta).
+ */
 async function abrirSessao(
   db: Db,
   utilizadorId: number,
   perfil: TipoPerfil,
   extra: { dispositivo?: string; push_token?: string },
+  horas = env.jwtExpiresDays * 24,
 ): Promise<string> {
   const jti = uuid();
   await execute(
     `INSERT INTO sessao (utilizador_id, token_hash, perfil_ativo, dispositivo, push_token, expira_em)
-     VALUES (?, ?, ?, ?, ?, NOW() + INTERVAL ? DAY)`,
-    [utilizadorId, sha256(jti), perfil, extra.dispositivo ?? null, extra.push_token ?? null, env.jwtExpiresDays],
+     VALUES (?, ?, ?, ?, ?, NOW() + INTERVAL ? HOUR)`,
+    [utilizadorId, sha256(jti), perfil, extra.dispositivo ?? null, extra.push_token ?? null, horas],
     db,
   );
   await execute(`UPDATE utilizador SET ultimo_acesso_em = NOW() WHERE id = ?`, [utilizadorId], db);
-  return jwt.sign({ sub: String(utilizadorId), jti }, env.jwtSecret, { algorithm: 'HS256', expiresIn: `${env.jwtExpiresDays}d` });
+  return jwt.sign({ sub: String(utilizadorId), jti }, env.jwtSecret, { algorithm: 'HS256', expiresIn: `${horas}h` });
 }
 
 /** Valida o código mais recente ainda por usar (SMS ou email). Lança o erro certo para cada caso. */
@@ -286,6 +291,70 @@ route(
     });
 
     res.json({ token, novo: !existente, perfil_ativo: perfil, utilizador: await euJSON(utilizadorId, perfil) });
+  },
+);
+
+// =====================================================================
+// ENTRADA DO ADMIN COM EMAIL E SENHA (painel de administração)
+// =====================================================================
+
+const MIN_BLOQUEIO = 15;
+
+route(
+  router,
+  {
+    method: 'post',
+    path: '/auth/admin/login',
+    tag: TAG,
+    summary: 'Entrar no painel de administração com email e senha',
+    description:
+      'Só para contas de admin com senha definida (ADMIN_SENHA no .env da API). Não envia código por email nem SMS. ' +
+      'Qualquer falha (email sem conta, senha errada, conta que não é admin ou está desativada) devolve o mesmo ' +
+      `401 CREDENCIAIS_INVALIDAS. Depois de ${env.admin.maxTentativas} tentativas erradas em ${MIN_BLOQUEIO} minutos ` +
+      `para o mesmo email devolve 429. A sessão dura ADMIN_SESSAO_HORAS (por omissão 12 horas).`,
+    body: z.object({
+      email,
+      senha: z.string().min(1).max(200).openapi({ example: 'uma-senha-longa-e-secreta' }),
+      dispositivo: z.string().max(100).optional().openapi({ example: 'Painel admin (Chrome)' }),
+    }),
+    status: 200,
+  },
+  async (req, res) => {
+    const { email: mail, senha, dispositivo } = req.valid.body;
+
+    // Tentativas erradas desde a última entrada certa, nos últimos 15 minutos
+    const falhas = await queryOne<{ n: number }>(
+      `SELECT COUNT(*) AS n FROM tentativa_login_admin
+        WHERE email = ? AND sucesso = FALSE AND criado_em > NOW() - INTERVAL ? MINUTE
+          AND id > COALESCE((SELECT MAX(id) FROM tentativa_login_admin WHERE email = ? AND sucesso = TRUE), 0)`,
+      [mail, MIN_BLOQUEIO, mail],
+    );
+    if (Number(falhas?.n ?? 0) >= env.admin.maxTentativas) {
+      throw tooMany(`Demasiadas tentativas erradas. Aguarde ${MIN_BLOQUEIO} minutos e tente de novo.`);
+    }
+
+    const conta = await queryOne<{ id: number; tipo_perfil: TipoPerfil; ativo: boolean; senha_hash: string | null }>(
+      `SELECT id, tipo_perfil, ativo, senha_hash FROM utilizador WHERE email = ?`,
+      [mail],
+    );
+    // Verifica sempre um hash (o fictício se não houver conta) para o tempo de resposta não revelar quem existe
+    const senhaCerta = await verificarSenha(senha, conta?.senha_hash ?? (await hashSenhaFicticio()));
+    const valido = !!conta && senhaCerta && conta.tipo_perfil === 'admin' && !!conta.ativo;
+
+    await execute(`INSERT INTO tentativa_login_admin (email, ip, sucesso) VALUES (?, ?, ?)`, [
+      mail,
+      (req.ip ?? '').slice(0, 45) || null,
+      valido,
+    ]);
+    if (!valido) throw new AppError(401, 'CREDENCIAIS_INVALIDAS', 'Email ou senha errados.');
+
+    const token = await transaction((conn) => abrirSessao(conn, conta!.id, 'admin', { dispositivo }, env.admin.sessaoHoras));
+    res.json({
+      token,
+      perfil_ativo: 'admin',
+      expira_em_horas: env.admin.sessaoHoras,
+      utilizador: await euJSON(conta!.id, 'admin'),
+    });
   },
 );
 

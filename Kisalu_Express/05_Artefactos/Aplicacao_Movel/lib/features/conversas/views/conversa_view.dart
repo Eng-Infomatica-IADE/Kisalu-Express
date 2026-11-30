@@ -93,7 +93,21 @@ class _ConteudoState extends State<_Conteudo> {
                   ? KIconButton(
                       icone: KIcons.telefone,
                       rotulo: 'Ligar a $nome',
-                      onPressed: () => mostrarKSnack(context, 'Em breve'),
+                      // O cliente não recebe o número do profissional
+                      // (RNF10); o profissional liga no detalhe do trabalho.
+                      onPressed: () {
+                        final destino = c.destinoPedido;
+                        if (destino != null &&
+                            destino.startsWith('/trabalhos/')) {
+                          context.push(destino);
+                        } else {
+                          mostrarKSnack(
+                            context,
+                            'Por segurança, o número não é partilhado. '
+                            'Fale com $nome por aqui.',
+                          );
+                        }
+                      },
                     )
                   : null,
             ),
@@ -116,7 +130,16 @@ class _ConteudoState extends State<_Conteudo> {
                     if (i == 0) {
                       return Padding(
                         padding: const EdgeInsets.only(bottom: K.s16),
-                        child: _PedidoChip(conversa: conversa),
+                        child: _PedidoChip(
+                          conversa: conversa,
+                          onTap: switch (c.destinoPedido) {
+                            // O 04 vive no separador Pedidos: vai-se para lá.
+                            final d? when d.startsWith(AppRoutes.pedidos) =>
+                              () => context.go(d),
+                            final d? => () => context.push(d),
+                            null => null,
+                          },
+                        ),
                       );
                     }
                     return Padding(
@@ -141,7 +164,11 @@ class _ConteudoState extends State<_Conteudo> {
                 controller: _texto,
                 aEnviar: c.aEnviar,
                 onEnviar: _enviar,
-                onFoto: () => mostrarKSnack(context, 'Em breve'),
+                onFoto: () async {
+                  final foto = await escolherKFoto(context);
+                  if (foto == null || !context.mounted) return;
+                  await c.enviarFoto(foto);
+                },
               ),
           ],
         ),
@@ -153,9 +180,10 @@ class _ConteudoState extends State<_Conteudo> {
 /// Pedido a que a conversa pertence: "Fuga de água na cozinha · 12.500 Kz",
 /// com seta, porque se toca para ver o pedido.
 class _PedidoChip extends StatelessWidget {
-  const _PedidoChip({required this.conversa});
+  const _PedidoChip({required this.conversa, this.onTap});
 
   final Conversa conversa;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -173,7 +201,7 @@ class _PedidoChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(K.raioBotao),
         child: InkWell(
           borderRadius: BorderRadius.circular(K.raioBotao),
-          onTap: () => mostrarKSnack(context, 'Em breve'),
+          onTap: onTap,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: K.alvoMinimo),
             child: Padding(

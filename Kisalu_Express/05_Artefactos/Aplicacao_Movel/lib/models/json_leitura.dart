@@ -10,6 +10,24 @@ abstract final class JsonLeitura {
 
   static String? textoOuNull(Object? v) => v?.toString();
 
+  /// Origem do servidor das fotos (`https://api.kisalu.malavo.tech`), posta
+  /// pelo `RestKisaluRepository`. Vazia com os dados fictícios.
+  static String origemFotos = '';
+
+  /// `"/uploads/perfis/x.jpg"` → URL completo (FRONTEND.md, secção 6). Um
+  /// URL já completo fica igual; vazio ou `null` → `null`.
+  static String? fotoUrl(Object? v) {
+    final caminho = v?.toString().trim() ?? '';
+    if (caminho.isEmpty) return null;
+    if (caminho.startsWith('http://') || caminho.startsWith('https://')) {
+      return caminho;
+    }
+    if (origemFotos.isEmpty) return null;
+    return caminho.startsWith('/')
+        ? '$origemFotos$caminho'
+        : '$origemFotos/$caminho';
+  }
+
   /// O mysql2 pode devolver 0/1 em vez de true/false.
   static bool booleano(Object? v) => v == true || v == 1;
 

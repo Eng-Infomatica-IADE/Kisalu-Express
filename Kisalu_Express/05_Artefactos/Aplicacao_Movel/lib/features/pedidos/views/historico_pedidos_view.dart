@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -6,6 +7,7 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/theme/k_colors.dart';
 import '../../../core/theme/k_icons.dart';
 import '../../../core/theme/k_tokens.dart';
+import '../../../core/utils/k_format.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/kisalu_repository.dart';
 import '../../../models/estado_pedido.dart';
@@ -45,9 +47,24 @@ class _Conteudo extends StatelessWidget {
       context,
       builder: (folha) => HistoricoComprovativoFolha(
         comprovativo: comprovativo,
-        onPartilhar: () {
+        // Sem pacote de partilha (RM03): copia o texto para colar onde
+        // quiser (WhatsApp, SMS).
+        onPartilhar: () async {
           Navigator.of(folha).pop();
-          mostrarKSnack(context, 'Em breve');
+          await Clipboard.setData(
+            ClipboardData(
+              text: comprovativo.paraPartilhar(
+                kz: KFormat.kz,
+                formatarData: (d) => '${d.day}/${d.month}/${d.year}',
+              ),
+            ),
+          );
+          if (context.mounted) {
+            mostrarKSnack(
+              context,
+              'Comprovativo copiado. Cole-o no WhatsApp ou numa SMS.',
+            );
+          }
         },
         // Só dentro da garantia de 7 dias (RF11, `pode_reclamar`).
         onReportar: pedido.podeReclamar

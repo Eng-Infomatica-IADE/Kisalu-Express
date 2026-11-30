@@ -4,6 +4,7 @@ import 'package:kisalu_express/core/state/estado_ui.dart';
 import 'package:kisalu_express/data/repositories/mock_kisalu_repository.dart';
 import 'package:kisalu_express/features/novo_pedido/controllers/novo_pedido_controller.dart';
 import 'package:kisalu_express/models/categoria.dart';
+import 'package:kisalu_express/services/seletor_fotos.dart';
 
 NovoPedidoController _c(MockKisaluRepository repo) =>
     NovoPedidoController(repo, pausaTentativa: Duration.zero);
@@ -85,7 +86,9 @@ void main() {
     c.escolherCategoria(CategoriaId.canalizador);
     c.aoEscreverTitulo('Fuga de água');
     c.aoEscreverDescricao('Cano a pingar debaixo do lava-loiça.');
-    c.adicionarFoto();
+    c.adicionarFoto(SeletorFotosSimulado.exemplo);
+    expect(c.numFotos, 1);
+    expect(c.podeRemoverFoto, isTrue);
     c.avancar();
     c.aoEscreverZona('Talatona');
     c.aoEscreverPonto('perto da cantina do Sr. Zé');

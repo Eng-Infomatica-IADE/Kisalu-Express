@@ -14,6 +14,7 @@ erDiagram
   utilizador ||--o{ pedido : "cliente publica"
   utilizador ||--o{ favorito : "cliente marca"
   utilizador ||--o{ reclamacao : "autor"
+  utilizador |o--o{ reclamacao : "admin revê"
   utilizador ||--o{ avaliacao : "cliente escreve"
   utilizador ||--o{ mensagem : "remetente"
   utilizador ||--o{ notificacao : "recebe"
@@ -482,6 +483,7 @@ Reclamação ao abrigo da garantia de 7 dias (RF11).
 | resolucao | VARCHAR(500) | sim | | | Decisão final |
 | criado_em | DATETIME | não | | CURRENT_TIMESTAMP | Abertura |
 | resolvida_em | DATETIME | sim | | | Fecho |
+| revisto_por | INT UNSIGNED | sim | FK → utilizador(id), SET NULL | | Admin que atualizou por último |
 
 ### 2.7 Avaliações e portefólio
 

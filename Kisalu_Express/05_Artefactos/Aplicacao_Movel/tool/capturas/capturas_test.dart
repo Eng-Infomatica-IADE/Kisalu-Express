@@ -7,7 +7,6 @@
 // separados por vírgula, ex. "03,04" para refazer só alguns ecrãs).
 // Não faz parte do `flutter test` por omissão (fica fora de test/).
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -40,12 +39,7 @@ Future<void> _carregarFonte(String familia, String caminho) async {
 }
 
 Future<void> _fontes() async {
-  const dm = {
-    400: 'Regular',
-    500: 'Medium',
-    600: 'SemiBold',
-    700: 'Bold',
-  };
+  const dm = {400: 'Regular', 500: 'Medium', 600: 'SemiBold', 700: 'Bold'};
   // DMSans está declarada no pubspec; carregar à mão garante o mesmo em teste.
   final loader = FontLoader('DMSans');
   for (final f in dm.values) {
@@ -53,18 +47,19 @@ Future<void> _fontes() async {
     loader.addFont(Future.value(ByteData.sublistView(b)));
   }
   await loader.load();
-  // Sora (títulos) vem do Google Fonts em runtime; offline usamos o ficheiro
-  // em tool/capturas/fontes sob os nomes de família que o google_fonts pede.
-  for (final w in [
-    'regular', '500', '600', '700', '800', //
-  ]) {
-    await _carregarFonte('Sora_$w', 'tool/capturas/fontes/Sora.ttf');
+  // Sora (títulos e preços) também está no pubspec (Q-06).
+  final sora = FontLoader('Sora');
+  for (final f in ['SemiBold', 'Bold', 'ExtraBold']) {
+    final b = await File('assets/fonts/Sora-$f.ttf').readAsBytes();
+    sora.addFont(Future.value(ByteData.sublistView(b)));
   }
+  await sora.load();
   // Ícones Material (estrelas) a partir do SDK do Flutter.
   var raiz = Platform.environment['FLUTTER_ROOT'];
   if (raiz == null) {
     var d = File(Platform.resolvedExecutable).parent;
-    while (d.parent.path != d.path && !Directory('${d.path}/bin/cache').existsSync()) {
+    while (d.parent.path != d.path &&
+        !Directory('${d.path}/bin/cache').existsSync()) {
       d = d.parent;
     }
     raiz = d.path;
@@ -155,8 +150,11 @@ void main() {
   _ecra('05-confirmar-qr', AppRoutes.qr);
   _ecra('06-avaliar-servico', AppRoutes.avaliar('ped1'));
   _ecra('07-historico-pedidos', AppRoutes.pedidos);
-  _ecra('08-confirmar-proposta', AppRoutes.pedido('ped1'),
-      passos: (t) => _tocar(t, 'Ver e aceitar'));
+  _ecra(
+    '08-confirmar-proposta',
+    AppRoutes.pedido('ped1'),
+    passos: (t) => _tocar(t, 'Ver e aceitar'),
+  );
   _ecra('09-qr-sem-servico', '${AppRoutes.qr}?vazio=1');
   _ecra('10-novo-pedido', AppRoutes.novoPedidoInicio);
   _ecra('10b-novo-pedido-sem-rede', AppRoutes.novoPedido);
@@ -166,8 +164,11 @@ void main() {
   _ecra('14-inicio-profissional', AppRoutes.inicio, perfil: prof);
   _ecra('15-enviar-proposta', AppRoutes.enviarProposta('pp1'), perfil: prof);
   _ecra('16-ler-qr', AppRoutes.qr, perfil: prof);
-  _ecra('17-servico-confirmado', AppRoutes.servicoConfirmado('tp1'),
-      perfil: prof);
+  _ecra(
+    '17-servico-confirmado',
+    AppRoutes.servicoConfirmado('tp1'),
+    perfil: prof,
+  );
   _ecra('18-conversas', AppRoutes.conversas);
   _ecra('19-conversa', AppRoutes.conversa('c1'));
   _ecra('20-perfil', AppRoutes.perfil);
@@ -176,17 +177,31 @@ void main() {
   _ecra('23-notificacoes', AppRoutes.notificacoes);
   _ecra('24-ajuda', AppRoutes.ajuda);
   _ecra('25-trabalho-detalhe', AppRoutes.trabalho('tp1'), perfil: prof);
-  _ecra('26-pedido-aceite', AppRoutes.pedido('ped1'), passos: (t) async {
-    await _tocar(t, 'Ver e aceitar');
-    await _tocar(t, 'Confirmar proposta');
-  });
+  _ecra(
+    '26-pedido-aceite',
+    AppRoutes.pedido('ped1'),
+    passos: (t) async {
+      await _tocar(t, 'Ver e aceitar');
+      await _tocar(t, 'Confirmar proposta');
+    },
+  );
   _ecra('27-editar-pedido', AppRoutes.editarPedido('ped1'));
-  _ecra('28-reportar-problema', AppRoutes.pedidos, passos: (t) async {
-    await _tocar(t, 'Ver comprovativo');
-    await _tocar(t, 'Reportar problema');
-  });
-  _ecra('29-comprovativo', AppRoutes.pedidos,
-      passos: (t) => _tocar(t, 'Ver comprovativo'));
-  _ecra('30-recusar-proposta', AppRoutes.pedido('ped1'),
-      passos: (t) => _tocar(t, 'Recusar'));
+  _ecra(
+    '28-reportar-problema',
+    AppRoutes.pedidos,
+    passos: (t) async {
+      await _tocar(t, 'Ver comprovativo');
+      await _tocar(t, 'Reportar problema');
+    },
+  );
+  _ecra(
+    '29-comprovativo',
+    AppRoutes.pedidos,
+    passos: (t) => _tocar(t, 'Ver comprovativo'),
+  );
+  _ecra(
+    '30-recusar-proposta',
+    AppRoutes.pedido('ped1'),
+    passos: (t) => _tocar(t, 'Recusar'),
+  );
 }

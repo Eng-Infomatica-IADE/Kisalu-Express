@@ -29,6 +29,10 @@ import '../../features/registo_profissional/views/registo_profissional_view.dart
 import '../../features/registo_profissional/views/verificar_identidade_view.dart';
 import '../../features/trabalho/views/trabalho_detalhe_view.dart';
 import '../widgets/app_shell.dart';
+import '../../features/conta/views/favoritos_view.dart';
+import '../../features/conta/views/meus_dados_view.dart';
+import '../../features/conta/views/moradas_view.dart';
+import '../../features/conta/views/privacidade_view.dart';
 import 'app_routes.dart';
 import 'por_perfil.dart';
 import 'rota_nao_encontrada_view.dart';
@@ -162,6 +166,17 @@ GoRouter createRouter({String? initialLocation}) => GoRouter(
         ),
       ],
     ),
+    for (final (caminho, ecra) in [
+      (AppRoutes.meusDados, const MeusDadosView()),
+      (AppRoutes.moradas, const MoradasView()),
+      (AppRoutes.favoritos, const FavoritosView()),
+      (AppRoutes.privacidade, const PrivacidadeView()),
+    ])
+      GoRoute(
+        path: caminho,
+        parentNavigatorKey: _rootKey,
+        builder: (_, _) => ecra,
+      ),
     GoRoute(
       path: AppRoutes.padraoProfissional,
       parentNavigatorKey: _rootKey,

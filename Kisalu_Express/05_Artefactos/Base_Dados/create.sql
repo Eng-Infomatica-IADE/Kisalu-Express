@@ -29,6 +29,7 @@ CREATE TABLE utilizador (
   nome             VARCHAR(100) NULL,                 -- preenchido no registo
   foto_url         VARCHAR(255) NULL,
   tipo_perfil      ENUM('cliente','profissional','admin') NOT NULL DEFAULT 'cliente',
+  senha_hash       VARCHAR(255) NULL,                 -- só admin: hash scrypt da senha (POST /auth/admin/login)
   consentimento_rgpd_em DATETIME NULL,                -- RNF10
   ativo            BOOLEAN      NOT NULL DEFAULT TRUE,
   criado_em        DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -50,6 +51,16 @@ CREATE TABLE codigo_login (
   CONSTRAINT ck_codigo_destino CHECK (email IS NOT NULL OR telemovel IS NOT NULL),
   INDEX idx_codigo_email (email, criado_em),
   INDEX idx_codigo_telemovel (telemovel, criado_em)
+) ENGINE=InnoDB;
+
+-- Tentativas de entrada do admin com email e senha: limita a força bruta e serve de auditoria
+CREATE TABLE tentativa_login_admin (
+  id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  email      VARCHAR(150) NOT NULL,
+  ip         VARCHAR(45)  NULL,
+  sucesso    BOOLEAN      NOT NULL,
+  criado_em  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_tentativa_email (email, criado_em)
 ) ENGINE=InnoDB;
 
 -- Sessões mantidas no dispositivo (RF01 "sessão mantida").
@@ -344,10 +355,13 @@ CREATE TABLE reclamacao (
   resolucao     VARCHAR(500) NULL,
   criado_em     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   resolvida_em  DATETIME NULL,
+  revisto_por   INT UNSIGNED NULL,                    -- admin que atualizou por último
   CONSTRAINT fk_recl_pedido FOREIGN KEY (pedido_id)
     REFERENCES pedido(id) ON DELETE CASCADE,
   CONSTRAINT fk_recl_autor FOREIGN KEY (autor_id)
-    REFERENCES utilizador(id) ON DELETE RESTRICT
+    REFERENCES utilizador(id) ON DELETE RESTRICT,
+  CONSTRAINT fk_recl_admin FOREIGN KEY (revisto_por)
+    REFERENCES utilizador(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------

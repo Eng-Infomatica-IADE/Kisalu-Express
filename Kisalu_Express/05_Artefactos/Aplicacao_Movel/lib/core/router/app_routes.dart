@@ -14,6 +14,11 @@ abstract final class AppRoutes {
   static const mapa = '/mapa'; // 22
   static const notificacoes = '/notificacoes'; // sino (02, 14) e Perfil
   static const ajuda = '/ajuda'; // Login e Perfil (RF16)
+  // Conta, a partir do Perfil (F-01o/F-01p; fora do Figma).
+  static const meusDados = '/conta/dados';
+  static const moradas = '/conta/moradas';
+  static const favoritos = '/conta/favoritos';
+  static const privacidade = '/conta/privacidade';
 
   /// Novo pedido a começar no passo 1. É o único valor aceite de `?novo=`.
   static const novoPedidoInicio = '/novo-pedido?novo=1';

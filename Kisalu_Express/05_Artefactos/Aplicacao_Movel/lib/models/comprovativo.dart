@@ -55,4 +55,16 @@ class Comprovativo {
   final int valor;
   final DateTime data;
   final MeioPagamento pagamento;
+
+  /// Texto para partilhar (copiado para colar no WhatsApp ou SMS).
+  String paraPartilhar({
+    required String Function(int) kz,
+    required String Function(DateTime) formatarData,
+  }) => [
+    'Comprovativo Kisalu Express $referencia',
+    servico,
+    'Profissional: ${profissional.nome}',
+    'Valor: ${kz(valor)} (${pagamento.rotulo})',
+    'Data: ${formatarData(data)}',
+  ].join('\n');
 }

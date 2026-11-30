@@ -253,6 +253,9 @@ void main() {
       await t.tap(find.text('QR'));
       await t.pumpAndSettle();
       expect(find.text('Código de confirmação'), findsOneWidget);
+      await t.ensureVisible(
+        find.widgetWithText(GestureDetector, 'Confirmar serviço'),
+      );
       await t.tap(find.widgetWithText(GestureDetector, 'Confirmar serviço'));
       await t.pumpAndSettle();
       expect(find.text('Trabalho concluído'), findsOneWidget);

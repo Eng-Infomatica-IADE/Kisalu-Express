@@ -11,6 +11,7 @@ import 'package:kisalu_express/models/novo_pedido.dart';
 import 'package:kisalu_express/models/ordenacao_propostas.dart';
 import 'package:kisalu_express/models/registo_profissional.dart';
 import 'package:kisalu_express/models/utilizador.dart';
+import 'package:kisalu_express/services/seletor_fotos.dart';
 
 void main() {
   late MockKisaluRepository repo;
@@ -484,10 +485,10 @@ void main() {
       expect(v.documentoEnviado, isTrue);
       expect(v.rostoEnviado, isFalse);
       expect(repo.enviarParaVerificacao(), throwsA(isA<ValidacaoException>()));
-      await repo.adicionarFotoRosto();
+      await repo.adicionarFotoRosto(SeletorFotosSimulado.exemplo);
       expect((await repo.verificacaoIdentidade()).completa, isTrue);
       await repo.enviarParaVerificacao();
-      await repo.adicionarDocumento();
+      await repo.adicionarDocumento(SeletorFotosSimulado.exemplo);
       expect((await repo.verificacaoIdentidade()).documentoEnviado, isTrue);
     });
   });

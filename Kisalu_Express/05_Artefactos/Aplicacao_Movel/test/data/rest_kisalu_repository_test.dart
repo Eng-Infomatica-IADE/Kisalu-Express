@@ -18,6 +18,7 @@ import 'package:kisalu_express/models/registo_profissional.dart';
 import 'package:kisalu_express/models/utilizador.dart';
 import 'package:kisalu_express/services/api_client.dart';
 import 'package:kisalu_express/services/armazenamento_local.dart';
+import 'package:kisalu_express/services/seletor_fotos.dart';
 
 // Dados fictícios, com a forma de docs/CONTRATO-API.md (secção 1).
 
@@ -123,6 +124,13 @@ class _Servidor {
 
   Map<String, dynamic> corpo([http.Request? p]) =>
       jsonDecode((p ?? ultimo).body) as Map<String, dynamic>;
+
+  /// Corpo `multipart/form-data` do último pedido, como texto.
+  String multipart([http.Request? p]) {
+    final pedido = p ?? ultimo;
+    expect(pedido.headers['content-type'], startsWith('multipart/form-data'));
+    return latin1.decode(pedido.bodyBytes);
+  }
 
   late final cliente = MockClient((pedido) async {
     pedidos.add(pedido);
@@ -517,7 +525,10 @@ void main() {
       });
       final p = (await repo.profissional('2'))!;
       expect(p.especialidades, ['Fugas de água']);
-      expect(p.trabalhosFeitos.single.fotoUrl, '/uploads/t/x.jpg');
+      expect(
+        p.trabalhosFeitos.single.fotoUrl,
+        'http://api.teste/uploads/t/x.jpg',
+      );
       expect(p.totalTrabalhosFeitos, 41);
       expect(p.avaliacoes.single.etiquetas, [
         EtiquetaAvaliacao.pontual,
@@ -677,6 +688,19 @@ void main() {
       });
     });
 
+    test('reportarProblema com foto vai em multipart', () async {
+      servidor.em('POST /pedidos/1/reclamacoes', {'id': 9});
+      await repo.reportarProblema(
+        '1',
+        'Continua a pingar.',
+        foto: SeletorFotosSimulado.exemplo,
+      );
+      final corpo = servidor.multipart();
+      expect(corpo, contains('name="tipo"'));
+      expect(corpo, contains('Continua a pingar.'));
+      expect(corpo, contains('name="foto"; filename="exemplo.png"'));
+    });
+
     test('comprovativo converte ComprovativoJSON', () async {
       servidor.em('GET /pedidos/1/comprovativo', _comprovativo);
       final c = (await repo.comprovativo('1'))!;
@@ -713,7 +737,7 @@ void main() {
       });
     });
 
-    test('historico pede limit=100 e ordena do mais recente', () async {
+    test('historico pede por páginas e ordena do mais recente', () async {
       servidor.em('GET /pedidos', [
         {..._pedido, 'id': 1, 'criado_em': '2026-10-01T10:00:00Z'},
         {
@@ -725,7 +749,10 @@ void main() {
         },
       ]);
       final lista = await repo.historico();
-      expect(servidor.ultimo.url.queryParameters, {'limit': '100'});
+      expect(servidor.ultimo.url.queryParameters, {
+        'limit': '100',
+        'offset': '0',
+      });
       expect(lista.map((p) => p.id), ['2', '1']);
       expect(lista.first.estado, EstadoPedido.concluido);
       expect(lista.first.cliente, 'Maria K.');
@@ -785,6 +812,51 @@ void main() {
       expect(r.pedido.id, '1');
       expect(r.profissionaisAvisados, 8);
       expect(r.categoriaPlural, 'canalizadores');
+      expect(r.fotosFalharam, isFalse);
+    });
+
+    NovoPedido comFotos() => NovoPedido(
+      categoriaId: 'canalizador',
+      titulo: 'Fuga de água na cozinha',
+      descricao: 'Cano a pingar.',
+      zona: 'Talatona',
+      pontoReferencia: 'perto da cantina',
+      fotos: [SeletorFotosSimulado.exemplo, SeletorFotosSimulado.exemplo],
+    );
+
+    Map<String, dynamic> publicado() => {
+      'id': 1,
+      'estado': 'publicado',
+      'pedido': {..._pedido, 'estado': 'publicado', 'propostas': []},
+      'profissionais_avisados': 8,
+      'categoria_plural': 'canalizadores',
+    };
+
+    test('publicarPedido envia as fotos depois de publicar', () async {
+      servidor
+        ..em('POST /pedidos', publicado())
+        ..em('POST /pedidos/1/fotos', null);
+      final r = await repo.publicarPedido(comFotos());
+      expect(servidor.pedidos.map((p) => '${p.method} ${p.url.path}'), [
+        'POST /api/pedidos',
+        'POST /api/pedidos/1/fotos',
+      ]);
+      expect('name="fotos"'.allMatches(servidor.multipart()).length, 2);
+      expect(r.fotosFalharam, isFalse);
+    });
+
+    test('se só as fotos falham, o pedido fica publicado', () async {
+      servidor
+        ..em('POST /pedidos', publicado())
+        ..em(
+          'POST /pedidos/1/fotos',
+          {'codigo': 'UPLOAD_INVALIDO'},
+          status: 400,
+          detail: 'A imagem é demasiado grande.',
+        );
+      final r = await repo.publicarPedido(comFotos());
+      expect(r.pedido.id, '1');
+      expect(r.fotosFalharam, isTrue);
     });
   });
 
@@ -859,10 +931,16 @@ void main() {
       final v = await repo.verificacaoIdentidade();
       expect(v.documentoEnviado, isTrue);
       expect(v.rostoEnviado, isFalse);
-      await repo.adicionarDocumento();
+      await repo.adicionarDocumento(SeletorFotosSimulado.exemplo);
       expect(servidor.ultimo.url.path, endsWith('/verificacao/documento'));
-      await repo.adicionarFotoRosto();
+      expect(servidor.ultimo.method, 'PUT');
+      expect(servidor.multipart(), contains('name="documento"; filename='));
+      expect(servidor.multipart(), contains('name="tipo_documento"'));
+      expect(servidor.multipart(), contains('bilhete_identidade'));
+      expect(servidor.multipart(), contains('content-type: image/png'));
+      await repo.adicionarFotoRosto(SeletorFotosSimulado.exemplo);
       expect(servidor.ultimo.url.path, endsWith('/verificacao/rosto'));
+      expect(servidor.multipart(), contains('name="rosto"; filename='));
       await repo.enviarParaVerificacao();
       expect(servidor.ultimo.url.path, endsWith('/verificacao/enviar'));
     });

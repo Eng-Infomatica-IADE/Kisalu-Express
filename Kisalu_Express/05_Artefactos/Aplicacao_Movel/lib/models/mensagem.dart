@@ -8,6 +8,7 @@ class Mensagem {
     required this.minha,
     required this.enviadaEm,
     this.lida = false,
+    this.fotoUrl,
   });
 
   /// MensagemJSON.
@@ -17,6 +18,7 @@ class Mensagem {
     minha: JsonLeitura.booleano(j['minha']),
     enviadaEm: JsonLeitura.data(j['enviada_em']),
     lida: JsonLeitura.booleano(j['lida']),
+    fotoUrl: JsonLeitura.fotoUrl(j['foto_url']),
   );
 
   final String id;
@@ -28,4 +30,7 @@ class Mensagem {
 
   /// Só nas minhas: a outra pessoa já a leu ("14:51 · Lida").
   final bool lida;
+
+  /// Foto enviada na conversa (F-01p); o texto pode vir vazio.
+  final String? fotoUrl;
 }

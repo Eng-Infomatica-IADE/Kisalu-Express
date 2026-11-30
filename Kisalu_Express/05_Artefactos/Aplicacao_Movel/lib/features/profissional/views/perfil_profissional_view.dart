@@ -4,12 +4,16 @@ import 'package:provider/provider.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/k_colors.dart';
+import '../../../core/theme/k_icons.dart';
 import '../../../core/theme/k_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/kisalu_repository.dart';
 import '../../../models/estatisticas_avaliacoes.dart';
 import '../../../models/profissional.dart';
 import '../controllers/perfil_profissional_controller.dart';
+import '../widgets/cartao_avaliacao.dart';
+import '../widgets/folha_avaliacoes.dart';
+import '../widgets/folha_trabalhos.dart';
 import '../widgets/avaliacoes_em_numeros.dart';
 import '../widgets/barra_pedir_servico.dart';
 import '../widgets/cabecalho_perfil.dart';
@@ -64,18 +68,39 @@ class _PerfilCorpo extends StatelessWidget {
         onNaoEncontrado: () => context.go(AppRoutes.inicio),
         carregar: (_) => simples(const KSkeletonLista()),
         vazio: (_) => simples(const SizedBox()),
-        sucesso: (context, p) =>
-            _Conteudo(profissional: p, estatisticas: c.estatisticas),
+        sucesso: (context, p) => _Conteudo(
+          profissional: p,
+          estatisticas: c.estatisticas,
+          favorito: c.favorito,
+          onFavorito: () async {
+            final erro = await c.alternarFavorito();
+            if (!context.mounted) return;
+            mostrarKSnack(
+              context,
+              erro ??
+                  (c.favorito == true
+                      ? '${p.primeiroNome} está nos seus favoritos.'
+                      : '${p.primeiroNome} saiu dos favoritos.'),
+            );
+          },
+        ),
       ),
     );
   }
 }
 
 class _Conteudo extends StatelessWidget {
-  const _Conteudo({required this.profissional, this.estatisticas});
+  const _Conteudo({
+    required this.profissional,
+    this.estatisticas,
+    this.favorito,
+    this.onFavorito,
+  });
 
   final Profissional profissional;
   final EstatisticasAvaliacoes? estatisticas;
+  final bool? favorito;
+  final VoidCallback? onFavorito;
 
   @override
   Widget build(BuildContext context) {
@@ -89,7 +114,17 @@ class _Conteudo extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                CabecalhoPerfil(profissional: p),
+                CabecalhoPerfil(
+                  profissional: p,
+                  acao: favorito == null
+                      ? null
+                      : KIconButton(
+                          icone: KIcons.favorito,
+                          rotulo: 'Favorito',
+                          selecionado: favorito,
+                          onPressed: onFavorito,
+                        ),
+                ),
                 Padding(
                   padding: EdgeInsets.fromLTRB(
                     margem,
@@ -119,7 +154,11 @@ class _Conteudo extends StatelessWidget {
                         KSecaoTitulo(
                           titulo: 'Trabalhos feitos',
                           rotuloAcao: 'Ver todos (${p.totalTrabalhosFeitos})',
-                          onAcao: () => mostrarKSnack(context, 'Em breve'),
+                          onAcao: () => mostrarKFolha<void>(
+                            context,
+                            builder: (_) =>
+                                FolhaTrabalhos(trabalhos: p.trabalhosFeitos),
+                          ),
                         ),
                         TrabalhosFeitos(trabalhos: p.trabalhosFeitos),
                         const SizedBox(height: K.s8),
@@ -137,10 +176,21 @@ class _Conteudo extends StatelessWidget {
                         const SizedBox(height: K.s24),
                       ],
                       if (p.avaliacoes.isNotEmpty) ...[
-                        const KSecaoTitulo(titulo: 'Avaliações recentes'),
+                        KSecaoTitulo(
+                          titulo: 'Avaliações recentes',
+                          rotuloAcao: 'Ver todas',
+                          onAcao: () => mostrarKFolha<void>(
+                            context,
+                            builder: (_) => FolhaAvaliacoes(
+                              ler: (offset) => context
+                                  .read<PerfilProfissionalController>()
+                                  .avaliacoes(offset),
+                            ),
+                          ),
+                        ),
                         const SizedBox(height: K.s12),
                         for (final a in p.avaliacoes) ...[
-                          _CartaoAvaliacao(
+                          CartaoAvaliacao(
                             autor: a.autor,
                             estrelas: a.estrelas,
                             comentario: a.comentario,
@@ -160,52 +210,6 @@ class _Conteudo extends StatelessWidget {
           onPedir: () => context.push(AppRoutes.novoPedidoInicio),
         ),
       ],
-    );
-  }
-}
-
-class _CartaoAvaliacao extends StatelessWidget {
-  const _CartaoAvaliacao({
-    required this.autor,
-    required this.estrelas,
-    required this.comentario,
-  });
-
-  final String autor;
-  final int estrelas;
-  final String comentario;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return KCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              KAvatar(nome: autor, tamanho: K.avatarPequeno),
-              const SizedBox(width: K.s12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      autor,
-                      style: text.bodyMedium!.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    KEstrelas(valor: estrelas),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: K.s8),
-          Text(comentario, style: text.bodyMedium),
-        ],
-      ),
     );
   }
 }

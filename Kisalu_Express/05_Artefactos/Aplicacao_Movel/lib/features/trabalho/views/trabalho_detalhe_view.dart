@@ -10,9 +10,11 @@ import '../../../core/theme/k_typography.dart';
 import '../../../core/utils/k_format.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/kisalu_repository.dart';
+import '../../../services/chamadas.dart';
 import '../../../models/estado_pedido.dart';
 import '../../../models/pedido.dart';
 import '../controllers/trabalho_detalhe_controller.dart';
+import '../widgets/folha_outro_preco.dart';
 
 /// Detalhe de um trabalho (profissional), aberto a partir dos Pedidos. Não
 /// existe no Figma: segue o Style Guide (ver SCREENS.md, "Ecrãs e ações
@@ -63,6 +65,10 @@ class _Corpo extends StatelessWidget {
                     padding: EdgeInsets.fromLTRB(margem, K.s8, margem, K.s24),
                     children: [
                       _Resumo(pedido: pedido),
+                      if (pedido.alteracaoPendente case final alt?) ...[
+                        const SizedBox(height: K.s16),
+                        KCartaoAlteracaoPreco(alteracao: alt),
+                      ],
                       const SizedBox(height: K.s16),
                       _Cliente(pedido: pedido),
                       const SizedBox(height: K.s16),
@@ -174,8 +180,16 @@ class _Cliente extends StatelessWidget {
                   icone: KIcons.telefone,
                   larguraTotal: false,
                   compacto: true,
-                  // Sem pacote de chamadas (RM03): fica para depois.
-                  onPressed: () => mostrarKSnack(context, 'Em breve'),
+                  onPressed: () async {
+                    if (await ligarPara(telemovel)) return;
+                    if (context.mounted) {
+                      mostrarKSnack(
+                        context,
+                        'Não foi possível abrir o telefone. Ligue para '
+                        '${KFormat.telemovel(telemovel)}.',
+                      );
+                    }
+                  },
                 ),
               if (conversa != null)
                 KSecondaryButton(
@@ -267,6 +281,22 @@ class _Acoes extends StatelessWidget {
     );
   }
 
+  Future<void> _pedirOutroPreco(
+    BuildContext context,
+    TrabalhoDetalheController c,
+  ) async {
+    final valor = c.valorCombinado;
+    if (valor == null) return;
+    final enviado = await mostrarKFolha<bool>(
+      context,
+      builder: (_) =>
+          FolhaOutroPreco(valorAtual: valor, enviar: c.pedirOutroPreco),
+    );
+    if (enviado == true && context.mounted) {
+      mostrarKSnack(context, 'Pedido enviado. O cliente já foi avisado.');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.watch<TrabalhoDetalheController>();
@@ -302,6 +332,16 @@ class _Acoes extends StatelessWidget {
             aCarregar: c.aMudar,
             onPressed: comecar,
           ),
+        if (c.podePedirOutroPreco) ...[
+          const SizedBox(height: K.s8),
+          Center(
+            child: KTextLink(
+              rotulo: 'Pedir outro preço',
+              onPressed: () => _pedirOutroPreco(context, c),
+            ),
+          ),
+          const SizedBox(height: K.s8),
+        ],
         if (c.faltaConfirmar) ...[
           Text(
             'Quando acabar, peça ao cliente o código de 6 dígitos.',

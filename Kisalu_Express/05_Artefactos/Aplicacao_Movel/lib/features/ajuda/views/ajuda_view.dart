@@ -8,6 +8,7 @@ import '../../../core/theme/k_typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/kisalu_repository.dart';
 import '../../../models/pergunta_ajuda.dart';
+import '../../../models/reclamacao.dart';
 import '../controllers/ajuda_controller.dart';
 
 /// Ajuda · perguntas frequentes (RF16), a partir do Login e do Perfil. Não
@@ -59,6 +60,20 @@ class _Corpo extends StatelessWidget {
                 sucesso: (context, perguntas) => ListView(
                   padding: EdgeInsets.fromLTRB(margem, K.s8, margem, K.s24),
                   children: [
+                    if (c.reclamacoes.isNotEmpty) ...[
+                      Text(
+                        'As suas reclamações',
+                        style: text.titleMedium!.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: K.s12),
+                      for (final r in c.reclamacoes) ...[
+                        _CartaoReclamacao(reclamacao: r),
+                        const SizedBox(height: K.s12),
+                      ],
+                      const SizedBox(height: K.s12),
+                    ],
                     Text(
                       'Perguntas frequentes',
                       style: text.titleMedium!.copyWith(
@@ -113,6 +128,56 @@ class _Pergunta extends StatelessWidget {
             pergunta.resposta,
             style: text.bodyLarge!.copyWith(color: KColors.neutro700),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Reclamação feita pelo utilizador (F-01p): estado com cor + texto.
+class _CartaoReclamacao extends StatelessWidget {
+  const _CartaoReclamacao({required this.reclamacao});
+
+  final Reclamacao reclamacao;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final r = reclamacao;
+    final fechada =
+        r.estado == EstadoReclamacao.resolvida ||
+        r.estado == EstadoReclamacao.rejeitada;
+    return KCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  r.titulo,
+                  style: text.bodyLarge!.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+              const SizedBox(width: K.s8),
+              KStatusBadge.destaque(r.estado.rotulo, compacta: true),
+            ],
+          ),
+          const SizedBox(height: K.s4),
+          Text(
+            r.descricao,
+            style: text.bodyMedium!.copyWith(color: KColors.neutro700),
+          ),
+          if (r.resolucao case final resposta? when resposta.isNotEmpty) ...[
+            const SizedBox(height: K.s8),
+            Text('Resposta: $resposta', style: text.bodyMedium),
+          ] else if (!fechada) ...[
+            const SizedBox(height: K.s8),
+            Text(
+              'Respondemos em até 48 horas.',
+              style: text.bodySmall!.copyWith(color: KColors.neutro500),
+            ),
+          ],
         ],
       ),
     );

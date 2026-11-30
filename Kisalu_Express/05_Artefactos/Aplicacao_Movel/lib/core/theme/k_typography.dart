@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'k_colors.dart';
 
 /// Escala tipográfica — Style Guide, cap. 03 e 11, acertada pelas medidas das
 /// imagens do Figma v2 (quando divergem, ganha a imagem).
-/// Sora: títulos e números (preços). DM Sans: texto e interface, em ficheiro
-/// local com o tamanho ótico 40 que o Figma usa.
+/// Sora: títulos e números (preços). DM Sans: texto e interface. As duas em
+/// ficheiro local (sem rede); a DM Sans com o tamanho ótico 40 do Figma.
 /// Todos os tamanhos em sp (respeitam o texto do sistema).
 abstract final class KTypography {
   static const _familiaDm = 'DMSans';
+  static const _familiaSora = 'Sora';
 
   static TextStyle _sora(double s, double h, FontWeight w, {double ls = 0}) =>
-      GoogleFonts.sora(
+      TextStyle(
+        fontFamily: _familiaSora,
         fontSize: s,
         height: h / s,
         fontWeight: w,

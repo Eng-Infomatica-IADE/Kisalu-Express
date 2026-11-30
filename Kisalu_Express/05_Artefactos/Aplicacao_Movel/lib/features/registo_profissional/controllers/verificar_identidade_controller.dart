@@ -2,10 +2,11 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/state/estado_ui.dart';
 import '../../../data/repositories/kisalu_repository.dart';
+import '../../../models/foto_escolhida.dart';
 import '../../../models/verificacao_identidade.dart';
 
-/// Estado do ecrã 13 · Verificar identidade (passo 2 de 2). As fotografias
-/// são simuladas: nada é lido da câmara nem enviado.
+/// Estado do ecrã 13 · Verificar identidade (passo 2 de 2). A view tira a
+/// fotografia (`SeletorFotos`) e passa-a aqui para ser enviada.
 class VerificarIdentidadeController extends ChangeNotifier {
   VerificarIdentidadeController(this._repositorio);
 
@@ -29,13 +30,13 @@ class VerificarIdentidadeController extends ChangeNotifier {
     }
   }
 
-  /// "Alterar" (ou adicionar) o documento de identidade: simula a captura.
-  /// true se ficou guardado.
-  Future<bool> adicionarDocumento() async {
+  /// "Alterar" (ou adicionar) o documento de identidade. true se ficou
+  /// guardado.
+  Future<bool> adicionarDocumento(FotoEscolhida documento) async {
     if (estado is! Sucesso<VerificacaoIdentidade> || aAdicionar) return false;
     _definir(() => aAdicionar = true);
     try {
-      await _repositorio.adicionarDocumento();
+      await _repositorio.adicionarDocumento(documento);
       final nova = await _repositorio.verificacaoIdentidade();
       _definir(() {
         aAdicionar = false;
@@ -52,8 +53,8 @@ class VerificarIdentidadeController extends ChangeNotifier {
     }
   }
 
-  /// Toque na linha "Fotografia do rosto": simula a captura.
-  Future<void> adicionarFotoRosto() async {
+  /// Toque na linha "Fotografia do rosto": envia a fotografia tirada.
+  Future<void> adicionarFotoRosto(FotoEscolhida rosto) async {
     final atual = estado;
     if (atual is! Sucesso<VerificacaoIdentidade> ||
         atual.dados.rostoEnviado ||
@@ -62,7 +63,7 @@ class VerificarIdentidadeController extends ChangeNotifier {
     }
     _definir(() => aAdicionar = true);
     try {
-      await _repositorio.adicionarFotoRosto();
+      await _repositorio.adicionarFotoRosto(rosto);
       final nova = await _repositorio.verificacaoIdentidade();
       _definir(() {
         aAdicionar = false;

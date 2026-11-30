@@ -6,6 +6,7 @@ import '../../../core/validators/k_validators.dart';
 import '../../../data/repositories/kisalu_repository.dart';
 import '../../../models/categoria.dart';
 import '../../../models/estado_pedido.dart';
+import '../../../models/foto_escolhida.dart';
 import '../../../models/novo_pedido.dart';
 import '../../../models/pedido.dart';
 
@@ -62,7 +63,15 @@ class NovoPedidoController extends ChangeNotifier {
   String? categoriaId;
   String titulo = '';
   String descricao = '';
-  int numFotos = 0;
+
+  /// Fotos que o pedido já tem no servidor (editar / pedir de novo).
+  int fotosNoServidor = 0;
+
+  /// Fotos novas, enviadas depois de gravar o pedido.
+  final List<FotoEscolhida> fotos = [];
+
+  /// "2 fotos anexadas" (no servidor + novas).
+  int get numFotos => fotosNoServidor + fotos.length;
   String zona = '';
   String pontoReferencia = '';
   DateTime? quando;
@@ -205,7 +214,10 @@ class NovoPedidoController extends ChangeNotifier {
     zona = n.zona;
     pontoReferencia = n.pontoReferencia;
     quando = n.quando;
-    numFotos = n.numFotos;
+    fotosNoServidor = n.numFotos;
+    fotos
+      ..clear()
+      ..addAll(n.fotos);
   }
 
   /// Guarda o que já foi escrito (só pedidos novos). Uma falha aqui não
@@ -226,9 +238,33 @@ class NovoPedidoController extends ChangeNotifier {
     zona: zona.trim(),
     pontoReferencia: pontoReferencia.trim(),
     quando: quando,
-    numFotos: numFotos,
+    numFotos: fotosNoServidor,
+    fotos: List.unmodifiable(fotos),
     rascunhoId: _rascunhoId,
   );
+
+  /// DADOS_INVALIDOS (F-01f): põe cada mensagem no seu campo e abre o
+  /// primeiro passo com erro. Campos desconhecidos → erro geral.
+  void _mostrarErrosDaApi(ValidacaoException e) {
+    final c = e.campos;
+    erroCategoria = c['categoria_chave'] ?? erroCategoria;
+    erroTitulo = c['titulo'] ?? erroTitulo;
+    erroDescricao = c['descricao'] ?? erroDescricao;
+    erroZona = c['zona'] ?? erroZona;
+    erroPonto = c['ponto_referencia'] ?? erroPonto;
+    erroData = c['quando'] ?? erroData;
+    if (c.containsKey('categoria_chave') ||
+        c.containsKey('titulo') ||
+        c.containsKey('descricao')) {
+      passo = PassoNovoPedido.descricao;
+    } else if (c.containsKey('zona') || c.containsKey('ponto_referencia')) {
+      passo = PassoNovoPedido.morada;
+    } else if (c.containsKey('quando')) {
+      passo = PassoNovoPedido.data;
+    } else {
+      erroPublicacao = e.mensagem;
+    }
+  }
 
   // ------------------------------------------------------------ passo 1
 
@@ -266,16 +302,21 @@ class NovoPedidoController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Foto opcional (RM04). Sem seletor de imagens nesta fase: conta-se.
-  void adicionarFoto() {
+  /// Foto opcional (RM04), tirada ou escolhida pela view. Máximo [maxFotos]
+  /// por pedido (contando as que já estão no servidor).
+  void adicionarFoto(FotoEscolhida foto) {
     if (numFotos >= maxFotos) return;
-    numFotos++;
+    fotos.add(foto);
     notifyListeners();
   }
 
+  /// Só se removem as fotos novas (as do servidor ficam).
+  bool get podeRemoverFoto => fotos.isNotEmpty;
+
+  /// Tira a última foto nova.
   void removerFoto() {
-    if (numFotos == 0) return;
-    numFotos--;
+    if (fotos.isEmpty) return;
+    fotos.removeLast();
     notifyListeners();
   }
 
@@ -454,7 +495,11 @@ class NovoPedidoController extends ChangeNotifier {
       await _guardarRascunho();
       return false;
     } on KisaluException catch (e) {
-      erroPublicacao = e.mensagem;
+      if (e is ValidacaoException && e.campos.isNotEmpty) {
+        _mostrarErrosDaApi(e);
+      } else {
+        erroPublicacao = e.mensagem;
+      }
       return false;
     } finally {
       aPublicar = false;

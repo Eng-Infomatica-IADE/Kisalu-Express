@@ -22,7 +22,8 @@ export function createApp() {
 
   app.use(helmet({ contentSecurityPolicy: false })); // CSP desligada para o Swagger UI
   // CORS_ORIGINS vazio só é aceite fora de produção (ver config/env.ts)
-  app.use(cors(env.corsOrigins.length ? { origin: env.corsOrigins } : undefined));
+  // X-Total-Count: total das listas paginadas do painel de administração
+  app.use(cors({ ...(env.corsOrigins.length ? { origin: env.corsOrigins } : {}), exposedHeaders: ['X-Total-Count'] }));
   app.use(express.json({ limit: '100kb' }));
   // Pastas que nunca são públicas, mesmo que lá exista algum ficheiro antigo (documentos e reclamações)
   app.use(['/uploads/verificacoes', '/uploads/reclamacoes'], (_req, res) => {

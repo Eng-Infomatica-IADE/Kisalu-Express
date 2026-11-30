@@ -13,6 +13,8 @@ abstract final class MockAvisos {
       corpo: 'O Joaquim chega por volta das 15:40.',
       criadaEm: _agora.subtract(const Duration(minutes: 5)),
       pedidoId: 'ped1',
+      tipo: 'estado_pedido',
+      acao: 'ver_pedido',
     ),
     Notificacao(
       id: 'n2',
@@ -20,6 +22,8 @@ abstract final class MockAvisos {
       corpo: 'Recebeu 3 propostas para "Fuga de água na cozinha".',
       criadaEm: _agora.subtract(const Duration(minutes: 40)),
       pedidoId: 'ped1',
+      tipo: 'nova_proposta',
+      acao: 'ver_propostas',
     ),
     Notificacao(
       id: 'n1',

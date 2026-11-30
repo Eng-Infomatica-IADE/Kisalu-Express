@@ -19,7 +19,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 
 COPY --from=build /app/dist ./dist
 # Ficheiros SQL (create.sql → populate.sql; queries.sql com exemplos), para consulta dentro do contentor.
-# A base do docker-compose é criada pelo serviço "db" a partir destes mesmos ficheiros.
+# A API usa-os no arranque para criar a base e aplicar as migrations (database/migrations).
 COPY database ./database
 
 # Pastas das imagens enviadas (montadas como volumes no docker-compose):

@@ -87,6 +87,24 @@ class TrabalhoDetalheController extends ChangeNotifier {
     }
   }
 
+  /// Valor combinado atual (Kz); null sem proposta aceite.
+  int? get valorCombinado => _pedido?.valor;
+
+  /// Pode pedir outro preço: trabalho ativo e sem outro pedido pendente.
+  bool get podePedirOutroPreco =>
+      ativo && _pedido?.valor != null && _pedido?.alteracaoPendente == null;
+
+  /// Pede outro preço (F-01g). Devolve null se seguiu, ou a mensagem.
+  Future<String?> pedirOutroPreco(int valorNovo, String motivo) async {
+    try {
+      await _repositorio.pedirAlteracaoPreco(pedidoId, valorNovo, motivo);
+      await _ler();
+      return null;
+    } on KisaluException catch (e) {
+      return e.mensagem;
+    }
+  }
+
   void _definir(VoidCallback alterar) {
     if (_terminado) return;
     alterar();

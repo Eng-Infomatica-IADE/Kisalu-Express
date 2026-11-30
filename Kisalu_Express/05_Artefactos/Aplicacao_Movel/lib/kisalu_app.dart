@@ -8,9 +8,15 @@ import 'core/theme/k_theme.dart';
 import 'data/repositories/kisalu_repository.dart';
 import 'data/repositories/mock_kisalu_repository.dart';
 import 'data/repositories/rest_kisalu_repository.dart';
+import 'services/seletor_fotos.dart';
 
 class KisaluApp extends StatefulWidget {
-  const KisaluApp({super.key, this.repository, this.localInicial});
+  const KisaluApp({
+    super.key,
+    this.repository,
+    this.localInicial,
+    this.seletorFotos,
+  });
 
   /// `RestKisaluRepository` quando há `KISALU_API` (ver `main.dart`). Sem
   /// valor, usa um [MockKisaluRepository] novo.
@@ -19,6 +25,10 @@ class KisaluApp extends StatefulWidget {
   /// Rota de arranque: o Início quando a sessão guardada continua válida
   /// (`retomarSessao`, em `main.dart`); sem valor, o Login.
   final String? localInicial;
+
+  /// Câmara/galeria. Sem valor: a real com a API, a simulada com os dados
+  /// fictícios (o Figma simula as fotografias).
+  final SeletorFotos? seletorFotos;
 
   @override
   State<KisaluApp> createState() => _KisaluAppState();
@@ -30,6 +40,11 @@ class _KisaluAppState extends State<KisaluApp> {
   );
   late final KisaluRepository _repositorio =
       widget.repository ?? MockKisaluRepository();
+  late final SeletorFotos _seletorFotos =
+      widget.seletorFotos ??
+      (_repositorio is RestKisaluRepository
+          ? SeletorFotosDoAparelho()
+          : const SeletorFotosSimulado());
 
   /// Só o repositório REST tem sessão que pode expirar (401).
   Listenable? get _sessaoExpirada => switch (_repositorio) {
@@ -47,8 +62,11 @@ class _KisaluAppState extends State<KisaluApp> {
 
   @override
   Widget build(BuildContext context) {
-    return Provider<KisaluRepository>.value(
-      value: _repositorio,
+    return MultiProvider(
+      providers: [
+        Provider<KisaluRepository>.value(value: _repositorio),
+        Provider<SeletorFotos?>.value(value: _seletorFotos),
+      ],
       child: MaterialApp.router(
         title: 'Kisalu Express',
         debugShowCheckedModeBanner: false,

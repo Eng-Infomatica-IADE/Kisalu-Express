@@ -162,6 +162,7 @@ class _FormularioState extends State<_Formulario> {
                   children: [
                     KAvatar(
                       nome: c.profissional.nome,
+                      fotoUrl: c.profissional.fotoUrl,
                       tamanho: K.avatarAvaliar,
                     ),
                     const SizedBox(width: K.s12),

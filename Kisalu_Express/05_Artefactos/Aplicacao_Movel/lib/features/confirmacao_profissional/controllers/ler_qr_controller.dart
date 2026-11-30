@@ -4,6 +4,7 @@ import '../../../core/state/estado_ui.dart';
 import '../../../core/utils/k_format.dart';
 import '../../../core/validators/k_validators.dart';
 import '../../../data/repositories/kisalu_repository.dart';
+import '../../../models/comprovativo.dart';
 import '../../../models/trabalho_por_confirmar.dart';
 
 /// Estado do ecrã 16 · Confirmar serviço (separador QR do profissional). Não
@@ -20,6 +21,13 @@ class LerQrController extends ChangeNotifier {
   EstadoUi<String> estado = const Carregar();
   String? erro;
   bool aConfirmar = false;
+
+  /// Como o cliente pagou (vai para o comprovativo, RF14).
+  MeioPagamento meio = MeioPagamento.dinheiro;
+
+  void escolherMeio(MeioPagamento novo) {
+    if (novo != meio) _definir(() => meio = novo);
+  }
 
   /// Trabalhos à espera do código (serviço, cliente e valor). Com mais do
   /// que um, o ecrã lista-os; o código do cliente diz qual se confirma.
@@ -75,6 +83,7 @@ class LerQrController extends ChangeNotifier {
     try {
       final servico = await _repositorio.confirmarServicoComCodigo(
         KValidators.normalizarCodigo(codigo)!,
+        meio: meio,
       );
       _definir(() => aConfirmar = false);
       return servico.pedidoId;

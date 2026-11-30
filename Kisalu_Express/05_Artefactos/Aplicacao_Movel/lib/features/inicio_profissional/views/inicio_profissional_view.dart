@@ -81,6 +81,10 @@ class _Conteudo extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.watch<InicioProfissionalController>();
     final painel = dados.painel;
+    final escondidos = c.verTodos
+        ? 0
+        : (painel.pedidos.length - InicioProfissionalController.pedidosVisiveis)
+              .clamp(0, painel.pedidos.length);
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.fromLTRB(margem, K.s8 + 2, margem, K.s24),
@@ -159,7 +163,12 @@ class _Conteudo extends StatelessWidget {
           KSecaoTitulo(
             titulo: 'Pedidos perto de si',
             rotuloAcao: 'Ver todos',
-            onAcao: () => mostrarKSnack(context, 'Em breve'),
+            onAcao: escondidos > 0
+                ? c.mostrarTodos
+                : () => mostrarKSnack(
+                    context,
+                    'Já está a ver todos os pedidos perto de si.',
+                  ),
           ),
           const SizedBox(height: K.s8),
           if (painel.pedidos.isEmpty)
@@ -169,7 +178,9 @@ class _Conteudo extends StatelessWidget {
                   .copyWith(color: KColors.neutro700),
             )
           else
-            for (final p in painel.pedidos) ...[
+            for (final p in painel.pedidos.take(
+              painel.pedidos.length - escondidos,
+            )) ...[
               CartaoPedidoPerto(
                 pedido: p,
                 agora: dados.agora,

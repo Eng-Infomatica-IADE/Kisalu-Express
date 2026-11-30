@@ -56,7 +56,19 @@ O ponto de entrada é `lib/main.dart`. A primeira execução precisa de internet
 Assim, sem mais nada, a app usa os dados fictícios (secção seguinte).
 
 ### Ligar à API
-O back-end e a base de dados estão no repositório [kisalu-api](https://github.com/Eng-Infomatica-IADE/kisalu-api). Com a API a correr na porta 3000:
+O back-end e a base de dados estão no repositório [kisalu-api](https://github.com/Eng-Infomatica-IADE/kisalu-api). A API está publicada em `https://api.kisalu.malavo.tech/api`, por isso não é preciso corrê-la localmente:
+
+```bash
+# browser, emulador ou telemóvel físico (HTTPS, funciona em qualquer rede)
+flutter run -d chrome --dart-define=KISALU_API=https://api.kisalu.malavo.tech/api
+
+# APK de debug ligado à API publicada
+flutter build apk --debug --dart-define=KISALU_API=https://api.kisalu.malavo.tech/api
+```
+
+A barra no fim do endereço é opcional (o `ApiClient` tira-a).
+
+Para desenvolver a API na própria máquina, com ela a correr na porta 3000:
 
 ```bash
 # emulador Android (10.0.2.2 é o computador visto do emulador)
@@ -79,21 +91,30 @@ O SMS não é enviado: o código aparece no terminal onde corre a API. Em modo d
 
 A sessão fica guardada no aparelho (`flutter_secure_storage`; no Chrome, cifrada pelo próprio pacote): ao abrir a app outra vez, se o token ainda for aceite, entra direto no Início do perfil ativo. "Terminar sessão" apaga-o. Se a API responder 401 (sessão expirada), a app volta ao Login. O rascunho do novo pedido também fica guardado (`shared_preferences`) até ser publicado. A forma de cada pedido e resposta está em [`docs/CONTRATO-API.md`](https://github.com/Eng-Infomatica-IADE/kissalu-app/blob/main/docs/CONTRATO-API.md).
 
+### Teste de integração com a API
+
+`test/integracao/api_local_test.dart` corre o repositório REST contra uma API a correr (contas de exemplo, `codigo_dev`). Sem a variável fica ignorado. Usar só com a API local (cria e apaga uma morada, mexe num favorito e na foto da Maria); a API só deixa pedir um código SMS por minuto por número.
+
+```bash
+KISALU_API_TESTE=http://localhost:3000/api flutter test test/integracao
+```
+
 ## Funcionalidades simuladas
 Sem `KISALU_API` não há base de dados, API nem armazenamento persistente. Os dados são objetos Dart em `lib/data/mock/`, servidos por `MockKisaluRepository`, e reiniciam ao fechar a app.
 
 - Autenticação: o SMS não é enviado. No ecrã 11 qualquer código de 6 dígitos confirma, exceto `000000`. O reenvio é simulado com uma contagem decrescente de 42 s. O número vive só em memória, no repositório (nunca na rota).
 - Perfil ativo: cliente ou profissional, guardado em memória. O profissional vê pedidos e trabalhos fictícios, só com zona e distância (nunca a morada nem o contacto do cliente).
-- Registo e verificação do profissional (12 e 13): nada é enviado; o documento, a fotografia do rosto e a fotografia de perfil são simulados (tocar na linha marca-os como enviados).
+- Registo e verificação do profissional (12 e 13): nada é enviado; as fotografias (perfil, documento, rosto) usam uma imagem de exemplo em vez da câmara.
 - Proposta (15): o valor fechado é a soma de três componentes editáveis; ao enviar, fica guardada em memória.
 - Confirmação por QR (16): não há leitura por câmara nem pacote de câmara; o visor é um desenho. Qualquer código de 6 dígitos confirma o trabalho, exceto `000000`. No ecrã 05 (cliente) o QR continua fictício e tocar nele avança para a avaliação (só nos dados fictícios; com a API, o ecrã avança sozinho quando o profissional confirma).
 - Notificações, ajuda, recusar propostas, editar pedidos, etapas do trabalho e reportar problemas: tudo em memória, com dados fictícios (`lib/data/mock/mock_avisos.dart`).
-- Conversas (18 e 19): as mensagens enviadas ficam só em memória; a foto mostra "Em breve".
+- Conversas (18 e 19): as mensagens e as fotos enviadas ficam só em memória.
 - Pedidos, propostas e avaliações: alteram apenas o estado em memória.
 - Falta de rede: o ecrã 10 simula a ausência de ligação.
-- Fotografias: apenas um contador ou uma mensagem; não abre a galeria nem a câmara.
+- Fotografias: a folha "Adicionar foto" aparece, mas em vez da câmara ou da galeria usa uma imagem de exemplo. Com a API, abre a câmara/galeria do aparelho (`image_picker`; no browser, o seletor de ficheiros).
 - Mapa (22): desenho estático com `CustomPaint`, sem pacote de mapas nem localização real.
-- Ações com a mensagem "Em breve": ligar (19 e detalhe do trabalho), a faixa do pedido na conversa (19), centrar no meu local (22), "Ver todos" no Início do profissional, as linhas do menu do Perfil sem ecrã (dados, moradas, favoritos, privacidade), "Adicionar fotografia" (12), foto na conversa e partilhar o comprovativo.
+- Conta (dados, moradas, favoritos, apagar conta), outro preço, favoritos e reclamações: em memória.
+- Ainda com "Em breve": só "Centrar no meu local" (22), que precisa de GPS (ver F-01q em `docs/MILESTONES.md`).
 
 ## Organização do código
 ```

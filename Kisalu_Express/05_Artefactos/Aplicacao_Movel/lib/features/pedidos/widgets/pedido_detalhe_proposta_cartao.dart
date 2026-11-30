@@ -18,6 +18,7 @@ class PedidoDetalhePropostaCartao extends StatelessWidget {
     required this.onVerPerfil,
     required this.onAceitar,
     this.onRecusar,
+    this.onConversar,
   });
 
   final Proposta proposta;
@@ -28,6 +29,9 @@ class PedidoDetalhePropostaCartao extends StatelessWidget {
 
   /// "Recusar" (RF05); null quando já não se pode responder.
   final VoidCallback? onRecusar;
+
+  /// "Falar com …" antes de decidir (F-01l); null sem esta ação.
+  final VoidCallback? onConversar;
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +60,7 @@ class PedidoDetalhePropostaCartao extends StatelessWidget {
                       ),
                       child: Row(
                         children: [
-                          KAvatar(nome: pro.nome),
+                          KAvatar(nome: pro.nome, fotoUrl: pro.fotoUrl),
                           const SizedBox(width: K.s12),
                           Flexible(
                             child: Column(
@@ -106,6 +110,16 @@ class PedidoDetalhePropostaCartao extends StatelessWidget {
           if (onRecusar != null) ...[
             const SizedBox(height: K.s8),
             KSecondaryButton(rotulo: 'Recusar', onPressed: onRecusar),
+          ],
+          if (onConversar != null) ...[
+            const SizedBox(height: K.s4),
+            Center(
+              child: KTextLink(
+                rotulo: 'Falar com ${pro.primeiroNome}',
+                icone: KIcons.conversa,
+                onPressed: onConversar,
+              ),
+            ),
           ],
         ],
       ),

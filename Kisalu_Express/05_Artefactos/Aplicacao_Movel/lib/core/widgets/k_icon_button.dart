@@ -15,6 +15,7 @@ class KIconButton extends StatelessWidget {
     this.mostrarPonto = false,
     this.contorno = true,
     this.escuro = false,
+    this.selecionado,
   });
 
   final IconData icone;
@@ -30,6 +31,10 @@ class KIconButton extends StatelessWidget {
   /// Sobre fundo Ébano (ecrã 16): quadrado escuro, contorno discreto e ícone
   /// branco.
   final bool escuro;
+
+  /// Botão de ligar/desligar (ex. favorito): true pinta o ícone de laranja
+  /// e o leitor de ecrã diz "ativado". null = botão normal.
+  final bool? selecionado;
 
   @override
   Widget build(BuildContext context) {
@@ -47,6 +52,7 @@ class KIconButton extends StatelessWidget {
       child: Semantics(
         button: true,
         enabled: ativo,
+        toggled: selecionado,
         label: mostrarPonto ? '$rotulo, há novidades' : rotulo,
         onTap: onPressed,
         excludeSemantics: true,
@@ -72,6 +78,8 @@ class KIconButton extends StatelessWidget {
                           size: K.icone24,
                           color: escuro
                               ? KColors.branco
+                              : selecionado == true
+                              ? KColors.laranja
                               : ativo
                               ? KColors.ebano
                               : KColors.neutro500,

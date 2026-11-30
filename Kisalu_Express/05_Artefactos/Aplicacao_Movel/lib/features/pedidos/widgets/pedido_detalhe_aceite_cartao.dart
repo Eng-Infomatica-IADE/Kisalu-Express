@@ -45,7 +45,7 @@ class PedidoDetalheAceiteCartao extends StatelessWidget {
           const SizedBox(height: K.s12),
           Row(
             children: [
-              KAvatar(nome: pro?.nome ?? nome),
+              KAvatar(nome: pro?.nome ?? nome, fotoUrl: pro?.fotoUrl),
               const SizedBox(width: K.s12),
               Expanded(
                 child: Column(

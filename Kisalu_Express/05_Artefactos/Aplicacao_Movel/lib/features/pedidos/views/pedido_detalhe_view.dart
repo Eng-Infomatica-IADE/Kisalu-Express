@@ -174,6 +174,36 @@ class _PedidoDetalheCorpo extends StatelessWidget {
 
   static const _duracaoDesfazer = Duration(seconds: 10);
 
+  Future<void> _conversar(
+    BuildContext context,
+    PedidoDetalheController c,
+    Proposta proposta,
+  ) async {
+    final id = await c.abrirConversa(proposta);
+    if (!context.mounted) return;
+    if (id == null) {
+      mostrarKSnack(context, c.erroConversa ?? 'Tente outra vez.');
+      return;
+    }
+    context.push(AppRoutes.conversa(id));
+  }
+
+  Future<void> _responderAlteracao(
+    BuildContext context,
+    PedidoDetalheController c,
+    bool aprovar,
+  ) async {
+    final erro = await c.responderAlteracao(aprovar: aprovar);
+    if (!context.mounted) return;
+    mostrarKSnack(
+      context,
+      erro ??
+          (aprovar
+              ? 'Novo preço aprovado. O profissional já foi avisado.'
+              : 'Mantém-se o preço combinado. O profissional já foi avisado.'),
+    );
+  }
+
   Future<void> _desfazer(
     ScaffoldMessengerState messenger,
     PedidoDetalheController controller,
@@ -272,6 +302,18 @@ class _PedidoDetalheCorpo extends StatelessWidget {
                       padding: EdgeInsets.fromLTRB(margem, K.s8, margem, K.s24),
                       children: [
                         PedidoDetalheCartao(pedido: pedido, agora: c.agora),
+                        // F-01g: logo à vista, antes do acordo.
+                        if (pedido.alteracaoPendente case final alt?) ...[
+                          const SizedBox(height: K.s16),
+                          KCartaoAlteracaoPreco(
+                            alteracao: alt,
+                            aResponder: c.aResponderAlteracao,
+                            onAprovar: () =>
+                                _responderAlteracao(context, c, true),
+                            onRecusar: () =>
+                                _responderAlteracao(context, c, false),
+                          ),
+                        ],
                         if (c.temAceite) ...[
                           const SizedBox(height: K.s16 + K.s4 / 2),
                           const KSecaoTitulo(titulo: 'Proposta aceite'),
@@ -331,6 +373,9 @@ class _PedidoDetalheCorpo extends StatelessWidget {
                                     : null,
                                 onRecusar: c.podeAceitar
                                     ? () => _recusar(context, c, p)
+                                    : null,
+                                onConversar: c.podeAceitar
+                                    ? () => _conversar(context, c, p)
                                     : null,
                               );
                             },

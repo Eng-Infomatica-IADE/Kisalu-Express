@@ -77,13 +77,16 @@ class _NovoPedidoCorpo extends StatelessWidget {
       return;
     }
     final p = c.publicado!;
+    final avisoFotos = p.fotosFalharam
+        ? ' As fotos não seguiram: junte-as em "Editar pedido".'
+        : '';
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           content: Text(
             'Pedido publicado. Já avisámos ${p.profissionaisAvisados} '
-            '${p.categoriaPlural} perto de si.',
+            '${p.categoriaPlural} perto de si.$avisoFotos',
           ),
         ),
       );

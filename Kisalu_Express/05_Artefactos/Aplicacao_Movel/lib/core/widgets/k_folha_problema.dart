@@ -5,10 +5,13 @@ import '../../data/repositories/kisalu_repository.dart';
 import '../../models/resultado_reporte.dart';
 import '../state/reportar_problema_controller.dart';
 import '../theme/k_colors.dart';
+import '../theme/k_icons.dart';
 import '../theme/k_tokens.dart';
 import '../utils/k_format.dart';
 import '../validators/k_validators.dart';
 import 'k_folha.dart';
+import 'k_folha_foto.dart';
+import 'k_linha_icone.dart';
 import 'k_primary_button.dart';
 import 'k_snack.dart';
 import 'k_text_field.dart';
@@ -45,6 +48,11 @@ class _KFolhaProblemaState extends State<KFolhaProblema> {
     _texto.dispose();
     widget.controller.dispose();
     super.dispose();
+  }
+
+  Future<void> _anexarFoto() async {
+    final foto = await escolherKFoto(context);
+    if (foto != null && mounted) widget.controller.anexarFoto(foto);
   }
 
   Future<void> _enviar() async {
@@ -94,6 +102,31 @@ class _KFolhaProblemaState extends State<KFolhaProblema> {
             erro: c.erro,
             onChanged: (_) => c.aoEscrever(),
             onSaiu: () => c.aoSair(_texto.text),
+          ),
+          const SizedBox(height: K.s8),
+          // Foto opcional: não está no Figma; segue o Style Guide (F-01d).
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: K.s8,
+            children: c.foto == null
+                ? [
+                    KTextLink(
+                      rotulo: 'Adicionar foto (opcional)',
+                      icone: KIcons.foto,
+                      onPressed: c.aEnviar ? null : _anexarFoto,
+                    ),
+                  ]
+                : [
+                    const KLinhaIcone(
+                      icone: KIcons.foto,
+                      texto: '1 foto anexada',
+                      maior: true,
+                    ),
+                    KTextLink(
+                      rotulo: 'Remover',
+                      onPressed: c.aEnviar ? null : c.removerFoto,
+                    ),
+                  ],
           ),
           const SizedBox(height: K.s16),
           KPrimaryButton(

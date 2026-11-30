@@ -9,6 +9,8 @@ import '../../models/comprovativo.dart';
 import '../../models/conversa.dart';
 import '../../models/estado_pedido.dart';
 import '../../models/estatisticas_avaliacoes.dart';
+import '../../models/foto_escolhida.dart';
+import '../../models/morada.dart';
 import '../../models/json_leitura.dart';
 import '../../models/mensagem.dart';
 import '../../models/notificacao.dart';
@@ -21,6 +23,7 @@ import '../../models/pedido_perto.dart';
 import '../../models/pergunta_ajuda.dart';
 import '../../models/pin_mapa.dart';
 import '../../models/profissional.dart';
+import '../../models/reclamacao.dart';
 import '../../models/registo_profissional.dart';
 import '../../models/resultado_reporte.dart';
 import '../../models/servico_confirmado.dart';
@@ -50,6 +53,8 @@ class RestKisaluRepository implements KisaluRepository {
   }) : _tokens = tokens ?? ValorEmMemoria(),
        _rascunhos = rascunhos ?? ValorEmMemoria() {
     _api.aoExpirarSessao = _aoExpirarSessao;
+    _api.aoConflito = _alteracoes.avisar;
+    JsonLeitura.origemFotos = _api.origem;
   }
 
   final ApiClient _api;
@@ -293,6 +298,13 @@ class RestKisaluRepository implements KisaluRepository {
     query: {'limit': '20'},
   );
 
+  @override
+  Future<List<Profissional>> pesquisarProfissionais(String termo) => _lista(
+    '/profissionais',
+    Profissional.fromJson,
+    query: {'q': termo.trim(), 'ordenar': 'avaliacao', 'limit': '20'},
+  );
+
   // ----------------------------------------------------- 03 · Profissional
 
   @override
@@ -359,6 +371,22 @@ class RestKisaluRepository implements KisaluRepository {
       alteracoes.paraEditar(),
     );
     _alteracoes.avisar();
+    if (alteracoes.fotos.isNotEmpty) {
+      try {
+        await _enviarFotosPedido(pedidoId, alteracoes.fotos);
+      } on ValidacaoException catch (e) {
+        throw ValidacaoException(
+          'As alterações ficaram guardadas, mas as fotos não seguiram. '
+          '${e.mensagem}',
+        );
+      } on SemRedeException {
+        throw const ValidacaoException(
+          'As alterações ficaram guardadas, mas as fotos não seguiram. '
+          'Confirme a sua rede e tente outra vez.',
+        );
+      }
+      return await pedido(pedidoId) ?? (throw const NaoEncontradoException());
+    }
     // A API devolve o PedidoJSON; se não vier, lê-se outra vez.
     final mapa = JsonLeitura.mapaOuNull(data);
     final atualizado = mapa != null && mapa.containsKey('titulo')
@@ -366,6 +394,20 @@ class RestKisaluRepository implements KisaluRepository {
         : await pedido(pedidoId);
     if (atualizado == null) throw const NaoEncontradoException();
     return atualizado;
+  }
+
+  @override
+  Future<String> abrirConversa(String pedidoId, String profissionalId) async {
+    if (!_idValido(pedidoId) || !_idValido(profissionalId)) {
+      throw const NaoEncontradoException();
+    }
+    final data = _mapa(
+      await _api.post('/pedidos/$pedidoId/conversas', {
+        'profissional_id': int.tryParse(profissionalId) ?? profissionalId,
+      }),
+    );
+    _alteracoes.avisar();
+    return JsonLeitura.id(data['id']);
   }
 
   /// A API cria um rascunho igual ao antigo (mesma morada); publicar grava
@@ -411,13 +453,23 @@ class RestKisaluRepository implements KisaluRepository {
   @override
   Future<ResultadoReporte> reportarProblema(
     String pedidoId,
-    String descricao,
-  ) async {
+    String descricao, {
+    FotoEscolhida? foto,
+  }) async {
     if (!_idValido(pedidoId)) throw const NaoEncontradoException();
-    final data = await _api.post('/pedidos/$pedidoId/reclamacoes', {
-      'tipo': 'outro',
-      'descricao': descricao,
-    });
+    // A folha não pergunta o tipo (SCREENS.md, 05): vai como "outro".
+    final campos = {'tipo': 'outro', 'descricao': descricao};
+    final caminho = '/pedidos/$pedidoId/reclamacoes';
+    final data = foto == null
+        ? await _api.post(caminho, campos)
+        : await _api.enviarFicheiros(
+            'POST',
+            caminho,
+            campos: campos,
+            ficheiros: {
+              'foto': [foto],
+            },
+          );
     _alteracoes.avisar();
     return ResultadoReporte.fromJson(JsonLeitura.mapa(data));
   }
@@ -444,13 +496,38 @@ class RestKisaluRepository implements KisaluRepository {
 
   @override
   Future<List<Pedido>> historico() async {
-    final pedidos = await _lista(
-      '/pedidos',
-      Pedido.fromJson,
-      query: {'limit': '100'},
-    );
+    // A API devolve no máximo 100 de cada vez (`limit`/`offset`): lê as
+    // páginas até vir uma incompleta (F-01p).
+    const pagina = 100;
+    final pedidos = <Pedido>[];
+    for (var offset = 0; offset < pagina * _maxPaginas; offset += pagina) {
+      final parte = await _lista(
+        '/pedidos',
+        Pedido.fromJson,
+        query: {'limit': '$pagina', 'offset': '$offset'},
+      );
+      pedidos.addAll(parte);
+      if (parte.length < pagina) break;
+    }
     // Mais recentes primeiro, mesmo que a API mude a ordem.
     return pedidos..sort((a, b) => b.data.compareTo(a.data));
+  }
+
+  /// Limite de segurança para não ler páginas sem fim.
+  static const _maxPaginas = 20;
+
+  @override
+  Future<List<Avaliacao>> avaliacoesProfissional(
+    String profissionalId, {
+    int offset = 0,
+    int limit = 20,
+  }) {
+    if (!_idValido(profissionalId)) throw const NaoEncontradoException();
+    return _lista(
+      '/profissionais/$profissionalId/avaliacoes',
+      Avaliacao.fromJson,
+      query: {'limit': '$limit', 'offset': '$offset'},
+    );
   }
 
   // ------------------------------------------------------- 10 · Novo pedido
@@ -486,7 +563,31 @@ class RestKisaluRepository implements KisaluRepository {
     }
     final data = _mapa(await _api.post('/pedidos', novoPedido.toJson()));
     _alteracoes.avisar();
-    return PedidoPublicado.fromJson(data);
+    return _comFotos(PedidoPublicado.fromJson(data), novoPedido.fotos);
+  }
+
+  /// `POST /pedidos/:id/fotos` (multipart, campo `fotos`, até 5).
+  Future<void> _enviarFotosPedido(String id, List<FotoEscolhida> fotos) =>
+      _api.enviarFicheiros(
+        'POST',
+        '/pedidos/$id/fotos',
+        ficheiros: {'fotos': fotos},
+      );
+
+  /// Envia as fotos de um pedido acabado de publicar. Uma falha aqui não
+  /// desfaz a publicação: fica marcada em [PedidoPublicado.fotosFalharam].
+  Future<PedidoPublicado> _comFotos(
+    PedidoPublicado publicado,
+    List<FotoEscolhida> fotos,
+  ) async {
+    if (fotos.isEmpty) return publicado;
+    try {
+      await _enviarFotosPedido(publicado.pedido.id, fotos);
+      _alteracoes.avisar();
+      return publicado;
+    } on KisaluException {
+      return publicado.comFotosFalhadas();
+    }
   }
 
   /// "Pedir de novo": grava as alterações no rascunho (PATCH, que também
@@ -500,12 +601,15 @@ class RestKisaluRepository implements KisaluRepository {
     _alteracoes.avisar();
     final publicado = await pedido(id);
     if (publicado == null) throw const NaoEncontradoException();
-    return PedidoPublicado(
-      pedido: publicado,
-      profissionaisAvisados: JsonLeitura.inteiro(
-        data['profissionais_avisados'],
+    return _comFotos(
+      PedidoPublicado(
+        pedido: publicado,
+        profissionaisAvisados: JsonLeitura.inteiro(
+          data['profissionais_avisados'],
+        ),
+        categoriaPlural: 'profissionais',
       ),
-      categoriaPlural: 'profissionais',
+      novoPedido.fotos,
     );
   }
 
@@ -531,12 +635,52 @@ class RestKisaluRepository implements KisaluRepository {
       );
 
   @override
-  Future<void> adicionarDocumento() =>
-      _api.put('/profissionais/eu/verificacao/documento', const {});
+  Future<void> pedirAlteracaoPreco(
+    String pedidoId,
+    int valorNovo,
+    String motivo,
+  ) async {
+    if (!_idValido(pedidoId)) throw const NaoEncontradoException();
+    await _api.post('/pedidos/$pedidoId/alteracoes-preco', {
+      'valor_novo': valorNovo,
+      'motivo': motivo,
+    });
+    _alteracoes.avisar();
+  }
 
   @override
-  Future<void> adicionarFotoRosto() =>
-      _api.put('/profissionais/eu/verificacao/rosto', const {});
+  Future<void> responderAlteracaoPreco(
+    String pedidoId,
+    String alteracaoId, {
+    required bool aprovar,
+  }) async {
+    if (!_idValido(alteracaoId)) throw const NaoEncontradoException();
+    await _api.post('/alteracoes-preco/$alteracaoId/responder', {
+      'aprovar': aprovar,
+    });
+    _alteracoes.avisar();
+  }
+
+  @override
+  Future<void> adicionarDocumento(FotoEscolhida documento) =>
+      _api.enviarFicheiros(
+        'PUT',
+        '/profissionais/eu/verificacao/documento',
+        // O ecrã 13 não pergunta o tipo: o mais comum em Angola é o BI.
+        campos: const {'tipo_documento': 'bilhete_identidade'},
+        ficheiros: {
+          'documento': [documento],
+        },
+      );
+
+  @override
+  Future<void> adicionarFotoRosto(FotoEscolhida rosto) => _api.enviarFicheiros(
+    'PUT',
+    '/profissionais/eu/verificacao/rosto',
+    ficheiros: {
+      'rosto': [rosto],
+    },
+  );
 
   @override
   Future<void> enviarParaVerificacao() =>
@@ -573,6 +717,111 @@ class RestKisaluRepository implements KisaluRepository {
     _alteracoes.avisar();
   }
 
+  @override
+  Future<void> corrigirProposta(
+    String propostaId,
+    NovaProposta proposta,
+  ) async {
+    if (!_idValido(propostaId)) throw const NaoEncontradoException();
+    await _api.patch('/propostas/$propostaId', proposta.toJson());
+    _alteracoes.avisar();
+  }
+
+  @override
+  Future<void> retirarProposta(String propostaId) async {
+    if (!_idValido(propostaId)) throw const NaoEncontradoException();
+    await _api.post('/propostas/$propostaId/retirar');
+    _alteracoes.avisar();
+  }
+
+  // ------------------------------------------------ Conta (F-01o / F-01p)
+
+  @override
+  Future<Utilizador> atualizarDados({
+    required String nome,
+    String? email,
+  }) async {
+    final data = _mapa(
+      await _api.patch('/eu', {
+        'nome': nome.trim(),
+        if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
+      }),
+    );
+    _alteracoes.avisar();
+    return Utilizador.fromJson(data);
+  }
+
+  @override
+  Future<void> mudarFotoPerfil(FotoEscolhida foto) async {
+    await _api.enviarFicheiros(
+      'PUT',
+      '/eu/foto',
+      ficheiros: {
+        'foto': [foto],
+      },
+    );
+    _alteracoes.avisar();
+  }
+
+  @override
+  Future<void> apagarConta() async {
+    await _api.delete('/eu');
+    // A API já revogou as sessões: limpa-se tudo na app.
+    _limparSessao();
+    await _semFalhar(_rascunhos.apagar);
+    _alteracoes.avisar();
+  }
+
+  @override
+  Future<List<Profissional>> favoritos() => _lista(
+    '/favoritos',
+    // A lista de favoritos tem nomes de campos próprios.
+    (j) => Profissional.fromJson({
+      ...j,
+      'categoria': j['categorias'],
+      'rating': j['media_avaliacao'],
+      'num_avaliacoes': j['total_avaliacoes'],
+      'servicos_confirmados': j['total_servicos'],
+    }),
+  );
+
+  @override
+  Future<void> definirFavorito(
+    String profissionalId, {
+    required bool favorito,
+  }) async {
+    if (!_idValido(profissionalId)) throw const NaoEncontradoException();
+    final caminho = '/favoritos/$profissionalId';
+    await (favorito ? _api.put(caminho) : _api.delete(caminho));
+    _alteracoes.avisar();
+  }
+
+  @override
+  Future<List<Morada>> moradas() => _lista('/moradas', Morada.fromJson);
+
+  @override
+  Future<Morada> guardarMorada(Morada morada) async {
+    final id = morada.id;
+    final data = id == null
+        ? await _api.post('/moradas', morada.toJson())
+        : await _api.put('/moradas/$id', morada.toJson());
+    _alteracoes.avisar();
+    return Morada.fromJson(_mapa(data));
+  }
+
+  @override
+  Future<List<Reclamacao>> minhasReclamacoes() async {
+    if (!_api.temSessao) return const [];
+    return _lista('/reclamacoes', Reclamacao.fromJson);
+  }
+
+  @override
+  Future<void> apagarMorada(String id) async {
+    if (!_idValido(id)) throw const NaoEncontradoException();
+    await _api.delete('/moradas/$id');
+    _alteracoes.avisar();
+  }
+
   // ------------------------------------------------------- 16 · 17 · Ler QR
 
   @override
@@ -601,12 +850,14 @@ class RestKisaluRepository implements KisaluRepository {
   /// `POST /pedidos/confirmar`: a API descobre, pelo código, qual dos
   /// trabalhos ativos do profissional se confirma (QA-03).
   @override
-  Future<ServicoConfirmado> confirmarServicoComCodigo(String codigo) async {
+  Future<ServicoConfirmado> confirmarServicoComCodigo(
+    String codigo, {
+    MeioPagamento meio = MeioPagamento.dinheiro,
+  }) async {
     final data = _mapa(
       await _api.post('/pedidos/confirmar', {
         'codigo': codigo.replaceAll(RegExp(r'\s+'), ''),
-        // O ecrã 16 não pergunta o meio de pagamento (RF14).
-        'metodo_pagamento': MeioPagamento.dinheiro.chave,
+        'metodo_pagamento': meio.chave,
       }),
     );
     _alteracoes.avisar();
@@ -644,6 +895,25 @@ class RestKisaluRepository implements KisaluRepository {
   }
 
   @override
+  Future<Mensagem> enviarFotoConversa(
+    String conversaId,
+    FotoEscolhida foto,
+  ) async {
+    if (!_idValido(conversaId)) throw const NaoEncontradoException();
+    final data = _mapa(
+      await _api.enviarFicheiros(
+        'POST',
+        '/conversas/$conversaId/mensagens',
+        ficheiros: {
+          'foto': [foto],
+        },
+      ),
+    );
+    _alteracoes.avisar();
+    return Mensagem.fromJson(data);
+  }
+
+  @override
   Future<void> marcarConversaLida(String conversaId) async {
     if (!_idValido(conversaId)) return;
     await _api.post('/conversas/$conversaId/lida');
@@ -651,6 +921,13 @@ class RestKisaluRepository implements KisaluRepository {
   }
 
   // ------------------------------------------------- Notificações e Ajuda
+
+  @override
+  Future<void> marcarNotificacaoLida(String id) async {
+    if (!_idValido(id)) return;
+    await _api.post('/notificacoes/$id/lida');
+    _alteracoes.avisar();
+  }
 
   @override
   Future<CaixaNotificacoes> notificacoes() async => CaixaNotificacoes.fromJson(
