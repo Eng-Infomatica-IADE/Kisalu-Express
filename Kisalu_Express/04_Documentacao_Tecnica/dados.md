@@ -1,6 +1,6 @@
 # Kisalu Express · Modelo de dados
 
-Base de dados MySQL 8.0+ `kisalu_express` (utf8mb4), criada por `database/create.sql`. Este documento tem o modelo ER, o dicionário de dados, os triggers e vistas, e o diagrama de classes do domínio. São 25 tabelas, 5 triggers e 2 vistas. Datas em UTC; valores monetários em kwanzas (Kz), `DECIMAL(12,2)`.
+Base de dados MySQL 8.0+ `kisalu_express` (utf8mb4), criada por `database/create.sql`. Este documento tem o modelo ER, o dicionário de dados, os triggers e vistas, e o diagrama de classes do domínio. São 25 tabelas, 5 triggers e 3 vistas. Datas em UTC; valores monetários em kwanzas (Kz), `DECIMAL(12,2)`.
 
 Legenda das chaves nas tabelas: **PK** chave primária, **FK** chave estrangeira, **UQ** único.
 
@@ -14,6 +14,7 @@ erDiagram
   utilizador ||--o{ pedido : "cliente publica"
   utilizador ||--o{ favorito : "cliente marca"
   utilizador ||--o{ reclamacao : "autor"
+  utilizador |o--o{ reclamacao : "admin revê"
   utilizador ||--o{ avaliacao : "cliente escreve"
   utilizador ||--o{ mensagem : "remetente"
   utilizador ||--o{ notificacao : "recebe"
@@ -482,6 +483,7 @@ Reclamação ao abrigo da garantia de 7 dias (RF11).
 | resolucao | VARCHAR(500) | sim | | | Decisão final |
 | criado_em | DATETIME | não | | CURRENT_TIMESTAMP | Abertura |
 | resolvida_em | DATETIME | sim | | | Fecho |
+| revisto_por | INT UNSIGNED | sim | FK → utilizador(id), SET NULL | | Admin que atualizou por último |
 
 ### 2.7 Avaliações e portefólio
 

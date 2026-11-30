@@ -37,14 +37,14 @@ app/lib/
 ├── data/
 │   ├── repositories/         → MODEL (acesso a dados): KisaluRepository (contrato) + MockKisaluRepository + RestKisaluRepository
 │   └── mock/                 → MockCategorias, MockPedidos, MockProfissionais, MockSessao (dados fictícios)
-├── services/                 → api_client.dart (http, envelope e erros → KisaluException) e armazenamento_local.dart (TokenStorage, RascunhoStorage)
+├── services/                 → api_client.dart (http, envelope e erros → KisaluException), armazenamento_local.dart (TokenStorage, RascunhoStorage), seletor_fotos.dart (câmara/galeria) e chamadas.dart (tel:)
 └── features/<funcionalidade>/
     ├── views/                → VIEW: <nome>_view.dart, um por ecrã do Figma
     ├── widgets/              → VIEW: peças só desta funcionalidade
     └── controllers/          → CONTROLLER: <nome>_controller.dart, ChangeNotifier com estado de UI e ações
 ```
 
-Funcionalidades: `autenticacao` (01) · `inicio` (02) · `profissional` (03) · `pedidos` (04, 07, 08) · `confirmacao_qr` (05, 09) · `avaliacao` (06) · `novo_pedido` (10) · `conversas` e `perfil` (placeholders) · `trabalho` (detalhe do trabalho do profissional) · `notificacoes` · `ajuda` · `dev` (galeria de ecrãs).
+Funcionalidades: `autenticacao` (01) · `inicio` (02) · `profissional` (03) · `pedidos` (04, 07, 08) · `confirmacao_qr` (05, 09) · `avaliacao` (06) · `novo_pedido` (10) · `conversas` e `perfil` (placeholders) · `trabalho` (detalhe do trabalho do profissional) · `notificacoes` · `ajuda` · `conta` (Os meus dados, Moradas, Favoritos, Privacidade — a partir do Perfil, fora do Figma) · `dev` (galeria de ecrãs).
 
 ### Regras de dependência
 - `views` → `controllers` → `data/repositories` → `models`. Nunca o contrário.
@@ -67,13 +67,16 @@ Funcionalidades: `autenticacao` (01) · `inicio` (02) · `profissional` (03) · 
 |---|---|
 | `go_router` | navegação declarativa + separadores |
 | `provider` | injeção do repositório e controllers (MVC) |
-| `google_fonts` | Sora e DM Sans (Style Guide). Pode-se empacotar os .ttf em `assets/google_fonts/` para funcionar offline |
+| `google_fonts` | só nos testes (`dev_dependencies`): `allowRuntimeFetching = false`. A Sora e a DM Sans estão empacotadas em `assets/fonts` (Q-06) |
 | `flutter_svg` | ícones e logótipo SVG quando forem exportados do Figma |
 | `qr_flutter` | QR do ecrã 05 |
 | `lucide_icons_flutter` | Ícones do Figma v2 (Lucide) |
 | `http` | pedidos à kisalu-api (`ApiClient`); `MockClient` nos testes |
 | `flutter_secure_storage` | token de sessão no Keystore/Keychain (RF01 "sessão mantida", STORAGE-1 em `frontend/SEGURANCA.md`) |
 | `shared_preferences` | rascunho do novo pedido em JSON (RM07); não guarda dados sensíveis |
+| `image_picker` | câmara/galeria para as fotos do pedido, da reclamação e da verificação de identidade (`services/seletor_fotos.dart`; na web abre o seletor de ficheiros). Reduz a 1280 px / JPEG 80 % antes de enviar |
+| `http_parser` | `MediaType` dos ficheiros em `multipart/form-data` (já vinha com o `http`) |
+| `url_launcher` | "Ligar" ao cliente no detalhe do trabalho (`services/chamadas.dart`, `tel:`; RNF10) |
 
 Não adicionar pacotes sem necessidade clara (RM03: app leve).
 

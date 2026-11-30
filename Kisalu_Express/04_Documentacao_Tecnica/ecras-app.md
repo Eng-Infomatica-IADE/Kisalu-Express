@@ -17,8 +17,6 @@ Os ecrãs 01–10 são da **v2** (a v1 fica no Figma apenas para comparação). 
 
 ## Índice
 
-> As linhas 23 a 30 foram acrescentadas à cópia depois do teste de QA ponta a ponta; as capturas em `ecras/` são da v3 (geradas a partir da app Flutter) e têm ~780 px de largura (originais de 3120 × 6752 px em `../02_Imagens`).
-
 | # | Tela | Rota | Barra inferior | Ficheiro | Imagem |
 |---|------|------|----------------|----------|--------|
 | 01 | Login / Registo | `/login` | não | `features/autenticacao/views/login_view.dart` | `01-login.png` |
@@ -43,14 +41,6 @@ Os ecrãs 01–10 são da **v2** (a v1 fica no Figma apenas para comparação). 
 | 20 | Perfil | `/perfil` | Perfil ativo | `features/perfil/views/perfil_view.dart` | `20-perfil.png` |
 | 21 | Todos os serviços | `/categorias` | não | `features/categorias/views/todos_servicos_view.dart` | `21-todos-servicos.png` |
 | 22 | Mapa "Perto de si" | `/mapa` | não | `features/mapa/views/mapa_view.dart` | `22-mapa.png` |
-| 23 | Notificações | `/notificacoes` | não | `features/notificacoes/views/notificacoes_view.dart` | `23-notificacoes.png` |
-| 24 | Ajuda | `/ajuda` | não | `features/ajuda/views/ajuda_view.dart` | `24-ajuda.png` |
-| 25 | Detalhe do trabalho (profissional) | `/trabalhos/:id` | não | `features/trabalho/views/trabalho_detalhe_view.dart` | `25-trabalho-detalhe.png` |
-| 26 | Pedido depois de aceitar a proposta | `/pedidos/:id` | Pedidos ativo | mesmo ficheiro da 04 | `26-pedido-aceite.png` |
-| 27 | Editar pedido | `/novo-pedido?editar=:id` | não | mesmo ficheiro da 10 | `27-editar-pedido.png` |
-| 28 | Reportar problema (folha) | sobre o pedido | — | `features/pedidos/` | `28-reportar-problema.png` |
-| 29 | Comprovativo (folha do histórico) | sobre `/pedidos` | — | `features/pedidos/widgets/historico_comprovativo_folha.dart` | `29-comprovativo.png` |
-| 30 | Recusar proposta (diálogo) | sobre `/pedidos/:id` | — | `features/pedidos/widgets/pedido_detalhe_proposta_cartao.dart` | `30-recusar-proposta.png` |
 
 **Perfil ativo.** A sessão tem um perfil ativo (cliente ou profissional) exposto por `KisaluRepository.perfilAtivo`
 e alterado por `mudarPerfil` (avisa por `alteracoes`). Decide o separador **Início** (02 ou 14), o separador **QR**
@@ -176,7 +166,7 @@ Interações: "Ver e aceitar" → abre a folha **08**; tocar no nome/avatar → 
 5. Cartão com 3 passos numerados (círculo `tomClaro` com número `brasa`): "O profissional lê o código" · "Confirma o valor combinado" · "Avalie o serviço e a experiência".
 6. `KBottomNavBar` (QR ativo).
 
-Interações: "O trabalho tem um problema?" → bottom sheet simples "Conte-nos o que aconteceu. Tem 7 dias." (texto + botão "Enviar"); "Como funciona?" → bottom sheet com os 3 passos; (demo) tocar no QR → `push(AppRoutes.avaliar('ped1'))`.
+Interações: "O trabalho tem um problema?" → bottom sheet simples "Conte-nos o que aconteceu. Tem 7 dias." (texto + botão "Enviar"; nota F-01d: fora do Figma, ligação "Adicionar foto (opcional)" que pergunta câmara/galeria e mostra "1 foto anexada · Remover"); "Como funciona?" → bottom sheet com os 3 passos; (demo) tocar no QR → `push(AppRoutes.avaliar('ped1'))`.
 
 <a id="ecra-06"></a>
 ## 06 · Avaliação do serviço
@@ -289,7 +279,7 @@ Interações: "Continuar" valida (`KValidators.nomeCompleto`, `servicosPrestados
 4. Cadeado + "Usamos estes dados só para verificar a identidade. O documento não é mostrado a clientes."
 5. Botão primário **"Enviar para verificação"** · ligação **"Fazer mais tarde"**.
 
-Interações: tocar na linha do rosto simula a fotografia (passa a `ENVIADO`); "Enviar para verificação" sem o rosto avisa "Falta a fotografia do rosto. Adicione-a para enviar."; com os dois vai ao Início com o aviso "Enviado para verificação."; "Fazer mais tarde" vai ao Início.
+Interações: tocar na linha do rosto tira a fotografia (câmara da frente; simulada com os dados fictícios) e passa a `ENVIADO`; "Alterar" no documento abre a câmara (F-01b); "Enviar para verificação" sem o rosto avisa "Falta a fotografia do rosto. Adicione-a para enviar."; com os dois vai ao Início com o aviso "Enviado para verificação."; "Fazer mais tarde" vai ao Início.
 
 <a id="ecra-14"></a>
 ## 14 · Início do profissional
@@ -427,9 +417,9 @@ Não estão no Figma. Vieram do relatório de QA e dos testes no browser com a A
 
 | Ecrã | Rota | Como chegar | Conteúdo |
 |---|---|---|---|
-| Notificações | `/notificacoes` | Sino dos ecrãs 02 e 14; Perfil → "Notificações" | Barra "Notificações" com voltar. Lista de cartões: ícone do sino em quadrado tom claro, título (Sora 600), texto, data curta ("Hoje", "24 set"); as que estavam por ler têm contorno laranja e a etiqueta **"NOVA"** (cor + texto). Ao abrir passam a lidas na API e o ponto vermelho do sino desaparece. Vazio: "Sem notificações" · "Quando receber propostas ou o profissional estiver a caminho, avisamos aqui." Puxar para baixo atualiza. |
+| Notificações | `/notificacoes` | Sino dos ecrãs 02 e 14; Perfil → "Notificações" | Barra "Notificações" com voltar. Lista de cartões: ícone do sino em quadrado tom claro, título (Sora 600), texto, data curta ("Hoje", "24 set"); as que estavam por ler têm contorno laranja e a etiqueta **"NOVA"** (cor + texto). Tocar numa notificação marca só essa como lida e abre o destino da `acao` (pedido, QR, proposta ou trabalho); o botão ✓ da barra, "Marcar todas como lidas", apaga o ponto vermelho do sino. Vazio: "Sem notificações" · "Quando receber propostas ou o profissional estiver a caminho, avisamos aqui." Puxar para baixo atualiza. |
 | Ajuda | `/ajuda` | Login → "Precisa de ajuda? Fale connosco" (a API é pública); Perfil → "Ajuda e apoio" | Barra "Ajuda". "Perguntas frequentes" e um cartão com as perguntas, cada uma expansível (alvo 48 dp) com a resposta por baixo. Vazio: "Ainda não há perguntas" · "Volte mais tarde." |
-| O trabalho (profissional) | `/trabalhos/:id` | Pedidos em modo profissional → tocar num trabalho | Cartão com estado ("EM CURSO") e etapa ("PROPOSTA ACEITE", "A CAMINHO", "TRABALHO COMEÇADO"), título, descrição e "Valor combinado". Cartão "Cliente": nome, telemóvel, botões **"Ligar"** ("Em breve": não há pacote de chamadas, RM03) e **"Conversa"**. Cartão "Onde é": morada, "Ponto de referência: …"; sem morada, "A morada exata aparece quando o cliente aceita a sua proposta." Ações: **"Estou a caminho"** (só antes de sair) e **"Comecei o trabalho"**, cada uma com confirmação ("Está a caminho?" / "Começou o trabalho?", "Agora não" · "Sim, avisar"); depois de começar: "Quando acabar, peça ao cliente o código de 6 dígitos." + **"Confirmar serviço"** (abre o 16). Trabalho concluído ou cancelado: sem ações. |
+| O trabalho (profissional) | `/trabalhos/:id` | Pedidos em modo profissional → tocar num trabalho | Cartão com estado ("EM CURSO") e etapa ("PROPOSTA ACEITE", "A CAMINHO", "TRABALHO COMEÇADO"), título, descrição e "Valor combinado". Cartão "Cliente": nome, telemóvel, botões **"Ligar"** (abre o marcador do telefone com o número; se não der: "Não foi possível abrir o telefone. Ligue para +244 …") e **"Conversa"**. Cartão "Onde é": morada, "Ponto de referência: …"; sem morada, "A morada exata aparece quando o cliente aceita a sua proposta." Ações: **"Estou a caminho"** (só antes de sair) e **"Comecei o trabalho"**, cada uma com confirmação ("Está a caminho?" / "Começou o trabalho?", "Agora não" · "Sim, avisar"); depois de começar: "Quando acabar, peça ao cliente o código de 6 dígitos." + **"Confirmar serviço"** (abre o 16). Trabalho concluído ou cancelado: sem ações. |
 
 ### Ações acrescentadas a ecrãs existentes
 
@@ -450,6 +440,27 @@ Não estão no Figma. Vieram do relatório de QA e dos testes no browser com a A
 | 19 | Sem proposta aceite, a faixa do pedido mostra só o título (nunca "0 Kz"). |
 | 20 | "Notificações" e "Ajuda e apoio" abrem os ecrãs novos. "Mudar para profissional" sem registo feito abre o registo (12). |
 | Arranque | Com a API, a sessão fica guardada no aparelho: se o token ainda for válido, a app abre no Início do perfil ativo em vez do Login. |
+
+### Acrescentos da integração com a API (F-01, 25/11/2026)
+
+Também fora do Figma; seguem o Style Guide e só usam componentes `K*`.
+
+| Ecrã | O quê |
+|---|---|
+| Conta (novos) | A partir do Perfil (20): **"Os meus dados"** (`/conta/dados`: foto com "Mudar foto", Nome, Email (opcional), telemóvel só de leitura, "Guardar"); **"Moradas guardadas"** (`/conta/moradas`: cartões com rótulo, morada, ponto de referência e etiqueta "POR DEFEITO"; "Editar", "Usar por defeito", "Apagar" com confirmação; "Adicionar morada" abre a folha "Nova morada"); **"Profissionais favoritos"** (`/conta/favoritos`, só cliente: cartões do Início com "Tirar dos favoritos"; vazio "Ainda não tem favoritos"); **"Privacidade e dados"** (`/conta/privacidade`: o que mostramos e guardamos, "Apagar a minha conta" com confirmação; depois volta ao Login). |
+| 03 | Coração (favorito) à direita do voltar, só para o cliente: laranja quando está nos favoritos (o leitor de ecrã diz "ativado"). "Ver todos (N)" dos trabalhos abre a folha "Trabalhos feitos" (filas de 3). "Avaliações recentes" tem **"Ver todas"**, que abre "Todas as avaliações" com "Ver mais" de 20 em 20. |
+| 04 | Cada proposta tem o link **"Falar com Joaquim"** por baixo de "Recusar": abre a conversa com esse profissional antes de aceitar. Com outro preço pedido, aparece logo abaixo do pedido o cartão **"O profissional pede outro preço"** ("12 500 Kz → 15 000 Kz", "Motivo: …", "Aprovar 15 000 Kz" / "Recusar e manter 12 500 Kz"); enquanto não responder o serviço não se confirma. |
+| 05 · 07 | A folha "O trabalho tem um problema?" tem "Adicionar foto (opcional)"; depois "1 foto anexada" e "Remover". "Partilhar" o comprovativo copia o texto ("Comprovativo copiado. Cole-o no WhatsApp ou numa SMS."). |
+| 12 | "Adicionar fotografia" abre a folha "Adicionar foto" (câmara ou galeria); a foto aparece no avatar e o link passa a "Mudar fotografia". Segue para a API ao continuar. |
+| 13 | Documento e rosto são fotografados (câmara traseira / frontal) e enviados. |
+| 14 | O Início mostra os 3 primeiros pedidos perto; "Ver todos" mostra o resto (com tudo à vista: "Já está a ver todos os pedidos perto de si."). |
+| 15 | Se já enviou proposta para o pedido: aviso "Já enviou uma proposta de 12 500 Kz." · "Pode corrigi-la ou retirá-la enquanto o cliente não responde.", os valores já preenchidos, botão **"Guardar alterações"** e link **"Retirar proposta"** (confirmação "Retirar a proposta?"). |
+| 16 | "Como pagou o cliente?" com três chips: Dinheiro, Multicaixa Express, Transferência (vai para o comprovativo). |
+| Trabalho | "Pedir outro preço" abre a folha com "Novo valor (Kz)" e "Motivo"; depois o cartão "Pediu outro preço" · "À espera da resposta do cliente…". |
+| 19 | O botão da câmara envia uma foto (a bolha mostra a imagem). A faixa do pedido abre o pedido (04) ou o trabalho. O telefone leva o profissional ao detalhe do trabalho; o cliente lê "Por segurança, o número não é partilhado. Fale com … por aqui." (RNF10). |
+| 21 | Ao escrever 2 ou mais letras aparecem também os **"Profissionais"** com esse nome ou serviço (da API), por baixo das categorias. |
+| Ajuda | Com sessão, "As suas reclamações" aparece por cima das perguntas: título do pedido, estado ("RECEBIDA", "EM ANÁLISE", "RESOLVIDA"), texto e a resposta da equipa. |
+| Vários | Ecrãs vivos voltam a perguntar à API sozinhos: conversa 5 s, pedido 15 s, painel 30 s, sino 60 s (só com o ecrã aberto). Erros por campo da API aparecem por baixo do campo certo; um 409 relê o ecrã. |
 
 ---
 
