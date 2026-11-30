@@ -57,7 +57,7 @@ Figma (mockups e protótipo); Google Forms (questionário); Android Studio e Vis
 
 ### iii. Tecnologias utilizadas
 
-Flutter e Dart (Provider, go_router); Node.js, Express 5 e TypeScript; MySQL 8 num servidor remoto; Angular 21 no painel de administração; Docker e Nginx na publicação; autenticação por código SMS (simulado), JSON Web Tokens e, para o admin, email e senha; geração de QR Code; câmara e galeria para fotografias; leitura do QR Code com a câmara (mobile_scanner); GPS (geolocator) nas moradas e no mapa. As notificações push ficam para a 3.ª entrega.
+Flutter e Dart (Provider, go_router); Node.js, Express 5 e TypeScript; MySQL 8 num servidor remoto; Angular 21 no painel de administração; Docker e Nginx na publicação; autenticação por código SMS (simulado), JSON Web Tokens e, para o admin, email e senha; geração de QR Code; câmara e galeria para fotografias; leitura do QR Code com a câmara (mobile_scanner); GPS (geolocator) nas moradas e no mapa; mapa dinâmico com flutter_map e mosaicos do OpenStreetMap. As notificações push ficam para a 3.ª entrega.
 
 ### iv. Estrutura da equipa
 
@@ -84,7 +84,7 @@ O código está em três repositórios: [Kisalu-Express](https://github.com/Eng-
 ### ii. Funcionalidades principais
 
 - Registo e entrada com número de telemóvel angolano e código SMS (simulado), com sessão guardada e perfil de cliente ou de profissional na mesma conta.
-- Pesquisa de profissionais por categoria e proximidade, em lista e em mapa.
+- Pesquisa de profissionais por categoria e proximidade, em lista e num mapa dinâmico (arrastar, aproximar, centrar no GPS).
 - Pedidos de serviço com descrição, fotografia, localização, ponto de referência e rascunho automático; editar e cancelar pedidos.
 - Propostas com preço fechado em kwanzas e o que incluem; aceitar, recusar (com diálogo de confirmação) e alteração de preço só com aprovação.
 - Confirmação do serviço por QR Code, com código numérico alternativo, comprovativo e garantia de 7 dias.

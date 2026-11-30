@@ -79,6 +79,7 @@ Funcionalidades: `autenticacao` (01) · `inicio` (02) · `profissional` (03) · 
 | `url_launcher` | "Ligar" ao cliente no detalhe do trabalho (`services/chamadas.dart`, `tel:`; RNF10) |
 | `mobile_scanner` | ler o QR do cliente com a câmara no ecrã 16 (`features/confirmacao_profissional/views/ler_qr_camara_view.dart`); o código de 6 dígitos continua como alternativa |
 | `geolocator` | GPS: "Usar a minha localização" nas moradas e "Centrar no meu local" no mapa (`services/localizador.dart`; simulado em Talatona nos dados fictícios e nos testes) |
+| `flutter_map` + `latlong2` | mapa dinâmico do ecrã 22 com mosaicos do OpenStreetMap (sem chave; crédito "© OpenStreetMap" no mapa). A API dá a posição relativa de cada profissional (`x`, `y`) e a app converte-a em coordenadas (`PinMapa.posicao`) |
 
 Não adicionar pacotes sem necessidade clara (RM03: app leve).
 
