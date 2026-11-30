@@ -9,6 +9,7 @@ import '../../models/estado_pedido.dart';
 import '../../models/estatisticas_avaliacoes.dart';
 import '../../models/alteracao_preco.dart';
 import '../../models/foto_escolhida.dart';
+import '../../models/horario_dia.dart';
 import '../../models/morada.dart';
 import '../../models/mensagem.dart';
 import '../../models/notificacao.dart';
@@ -91,6 +92,21 @@ class MockKisaluRepository implements KisaluRepository {
   late final List<Notificacao> _notificacoes = [...MockAvisos.notificacoes];
   final List<({String pedidoId, String propostaId})> _recusadas = [];
   final Map<String, NovoPedido> _editados = {};
+  late final List<TrabalhoFeito> _galeria = [
+    ...MockProfissionais.joaquim.trabalhosFeitos,
+  ];
+  int _proximaFoto = 1;
+  List<HorarioDia> _horario = [
+    for (var d = 1; d <= 5; d++)
+      HorarioDia(diaSemana: d, horaInicio: '08:00', horaFim: '18:00'),
+    const HorarioDia(diaSemana: 6, horaInicio: '08:00', horaFim: '13:00'),
+  ];
+
+  /// Horário guardado nesta instância (para testes).
+  List<HorarioDia> get horarioGuardado => _horario;
+
+  /// Fotos da galeria nesta instância (para testes).
+  List<TrabalhoFeito> get galeria => _galeria;
 
   /// Propostas recusadas nesta instância (para testes).
   List<({String pedidoId, String propostaId})> get recusadas => _recusadas;
@@ -991,6 +1007,74 @@ class MockKisaluRepository implements KisaluRepository {
     return confirmado;
   }
 
+  /// O QR do cliente traz um texto opaco `kx_qr_…`; nos dados fictícios
+  /// qualquer um destes confirma o serviço de demonstração.
+  @override
+  Future<ServicoConfirmado> confirmarServicoComQr(
+    String tokenQr, {
+    MeioPagamento meio = MeioPagamento.dinheiro,
+  }) async {
+    if (!tokenQr.trim().startsWith('kx_qr_')) {
+      throw const ValidacaoException(
+        'Este QR não é de um serviço Kisalu. Peça ao cliente que abra o QR '
+        'do serviço na app.',
+      );
+    }
+    return confirmarServicoComCodigo('482173', meio: meio);
+  }
+
+  // ------------------------------- Profissional · galeria e horário (RF06/RF15)
+
+  @override
+  Future<List<TrabalhoFeito>> minhaGaleria() async {
+    await _espera();
+    return List.unmodifiable(_galeria);
+  }
+
+  @override
+  Future<void> adicionarFotosGaleria(
+    List<FotoEscolhida> fotos, {
+    String? legenda,
+  }) async {
+    await _espera();
+    if (fotos.isEmpty) {
+      throw const ValidacaoException('Escolha pelo menos uma foto.');
+    }
+    for (final _ in fotos.take(5)) {
+      _galeria.insert(
+        0,
+        TrabalhoFeito(id: 'g${_proximaFoto++}', legenda: legenda?.trim() ?? ''),
+      );
+    }
+  }
+
+  @override
+  Future<void> removerFotoGaleria(String id) async {
+    await _espera();
+    final antes = _galeria.length;
+    _galeria.removeWhere((t) => t.id == id);
+    if (_galeria.length == antes) throw const NaoEncontradoException();
+  }
+
+  @override
+  Future<List<HorarioDia>> meuHorario() async {
+    await _espera();
+    return List.unmodifiable(_horario);
+  }
+
+  @override
+  Future<void> guardarHorario(List<HorarioDia> horario) async {
+    await _espera();
+    final invalido = horario.where((h) => !h.valido).firstOrNull;
+    if (invalido != null) {
+      throw ValidacaoException(
+        '${invalido.nomeDia}: a hora de fim tem de ser depois da hora de '
+        'início.',
+      );
+    }
+    _horario = [...horario];
+  }
+
   /// `tp1` existe sempre, para o ecrã abrir diretamente na galeria.
   @override
   Future<ServicoConfirmado?> servicoConfirmado(String pedidoId) async {
@@ -1126,4 +1210,9 @@ class MockKisaluRepository implements KisaluRepository {
     await _espera();
     return MockMapa.pins;
   }
+
+  /// Os dados fictícios já estão centrados em Talatona.
+  @override
+  Future<List<PinMapa>> pinsMapaEm(double latitude, double longitude) =>
+      pinsMapa();
 }

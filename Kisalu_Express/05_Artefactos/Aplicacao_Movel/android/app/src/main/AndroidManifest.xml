@@ -1,6 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- A app fala com a kisalu-api. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Câmara: ler o QR do cliente (ecrã 16) e fotografias. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <!-- GPS: "Usar a minha localização" nas moradas e "Centrar no meu local" no mapa. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <application
         android:label="Kisalu Express"
         android:name="${applicationName}"

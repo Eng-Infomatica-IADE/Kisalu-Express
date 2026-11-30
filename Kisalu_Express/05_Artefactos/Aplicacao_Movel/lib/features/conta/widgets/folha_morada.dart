@@ -1,16 +1,28 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/k_colors.dart';
+import '../../../core/theme/k_icons.dart';
 import '../../../core/theme/k_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../models/morada.dart';
+import '../../../services/localizador.dart';
 
 /// Folha "Nova morada" / "Editar morada" (F-01p). Não está no Figma: segue o
 /// Style Guide. [guardar] devolve null se ficou guardada, ou o erro da API.
 class FolhaMorada extends StatefulWidget {
-  const FolhaMorada({super.key, this.morada, required this.guardar});
+  const FolhaMorada({
+    super.key,
+    this.morada,
+    required this.guardar,
+    this.localizador,
+  });
 
   final Morada? morada;
   final Future<String?> Function(Morada) guardar;
+
+  /// GPS de quem abriu a folha (a folha abre no navigator raiz); sem valor,
+  /// o da app.
+  final Localizador? localizador;
 
   @override
   State<FolhaMorada> createState() => _FolhaMoradaState();
@@ -27,6 +39,11 @@ class _FolhaMoradaState extends State<FolhaMorada> {
   late final _bairro = TextEditingController(text: widget.morada?.bairro);
   late final _municipio = TextEditingController(text: widget.morada?.municipio);
   late bool _predefinida = widget.morada?.predefinida ?? false;
+  // GPS da morada (F-01q): ajuda a mostrar os profissionais mais perto.
+  late double? _latitude = widget.morada?.latitude;
+  late double? _longitude = widget.morada?.longitude;
+  bool _aLocalizar = false;
+  String? _erroGps;
   final _erros = <String, String?>{};
   String? _erroGeral;
   bool _aGuardar = false;
@@ -66,8 +83,8 @@ class _FolhaMoradaState extends State<FolhaMorada> {
         bairro: _bairro.text,
         municipio: _municipio.text.trim(),
         provincia: widget.morada?.provincia ?? 'Luanda',
-        latitude: widget.morada?.latitude,
-        longitude: widget.morada?.longitude,
+        latitude: _latitude,
+        longitude: _longitude,
         predefinida: _predefinida,
       ),
     );
@@ -80,6 +97,30 @@ class _FolhaMoradaState extends State<FolhaMorada> {
       _aGuardar = false;
       _erroGeral = erro;
     });
+  }
+
+  /// "Usar a minha localização": guarda a posição GPS atual nesta morada.
+  Future<void> _usarLocalizacao() async {
+    final localizador = widget.localizador ?? Localizador.de(context);
+    setState(() {
+      _aLocalizar = true;
+      _erroGps = null;
+    });
+    try {
+      final p = await localizador.posicaoAtual();
+      if (!mounted) return;
+      setState(() {
+        _latitude = p.latitude;
+        _longitude = p.longitude;
+        _aLocalizar = false;
+      });
+    } on LocalizacaoIndisponivel catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _aLocalizar = false;
+        _erroGps = e.mensagem;
+      });
+    }
   }
 
   @override
@@ -131,6 +172,32 @@ class _FolhaMoradaState extends State<FolhaMorada> {
         ),
         campo('bairro', 'Bairro (opcional)', _bairro, max: 80),
         campo('municipio', 'Município', _municipio, dica: 'Talatona', max: 80),
+        KSecondaryButton(
+          rotulo: _latitude == null
+              ? 'Usar a minha localização'
+              : 'Atualizar a localização',
+          icone: KIcons.localizacao,
+          aCarregar: _aLocalizar,
+          onPressed: _usarLocalizacao,
+        ),
+        if (_latitude != null && _longitude != null) ...[
+          const SizedBox(height: K.s4),
+          Text(
+            'Localização GPS guardada '
+            '(${_latitude!.toStringAsFixed(5)}, '
+            '${_longitude!.toStringAsFixed(5)}).',
+            style: text.bodyMedium!.copyWith(color: KColors.neutro700),
+          ),
+        ],
+        if (_erroGps != null) ...[
+          const SizedBox(height: K.s8),
+          KInlineAlert(
+            tipo: KAlertaTipo.aviso,
+            titulo: 'Sem localização.',
+            mensagem: _erroGps!,
+          ),
+        ],
+        const SizedBox(height: K.s8),
         MergeSemantics(
           child: SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,

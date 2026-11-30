@@ -361,6 +361,8 @@ void main() {
       // e de volta a cliente
       await tester.tap(find.text('Perfil'));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Mudar para cliente'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Mudar para cliente'));
       await tester.pumpAndSettle();
       expect(find.text('Boa tarde, Maria'), findsOneWidget);

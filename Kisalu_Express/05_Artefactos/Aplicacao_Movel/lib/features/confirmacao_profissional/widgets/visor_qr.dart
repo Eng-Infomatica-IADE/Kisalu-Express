@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/k_colors.dart';
 import '../../../core/theme/k_tokens.dart';
 
-/// Visor estático do ecrã 16: quatro cantos laranja e uma linha de leitura.
-/// É só desenho (sem câmara, RM03): o nome acessível diz como confirmar.
+/// Visor do ecrã 16: quatro cantos laranja e uma linha de leitura. No ecrã
+/// 16 é desenho; na câmara ([LerQrCamaraView]) fica por cima da imagem.
 class VisorQr extends StatelessWidget {
   const VisorQr({super.key});
 
@@ -16,7 +16,7 @@ class VisorQr extends StatelessWidget {
     return Semantics(
       image: true,
       label:
-          'Visor da câmara. Aponte para o código do cliente ou escreva o '
+          'Visor da câmara. Leia o QR do cliente com a câmara ou escreva o '
           'código abaixo.',
       child: SizedBox.square(
         dimension: lado,

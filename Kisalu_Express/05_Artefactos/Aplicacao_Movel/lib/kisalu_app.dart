@@ -8,6 +8,7 @@ import 'core/theme/k_theme.dart';
 import 'data/repositories/kisalu_repository.dart';
 import 'data/repositories/mock_kisalu_repository.dart';
 import 'data/repositories/rest_kisalu_repository.dart';
+import 'services/localizador.dart';
 import 'services/seletor_fotos.dart';
 
 class KisaluApp extends StatefulWidget {
@@ -16,6 +17,7 @@ class KisaluApp extends StatefulWidget {
     this.repository,
     this.localInicial,
     this.seletorFotos,
+    this.localizador,
   });
 
   /// `RestKisaluRepository` quando há `KISALU_API` (ver `main.dart`). Sem
@@ -29,6 +31,10 @@ class KisaluApp extends StatefulWidget {
   /// Câmara/galeria. Sem valor: a real com a API, a simulada com os dados
   /// fictícios (o Figma simula as fotografias).
   final SeletorFotos? seletorFotos;
+
+  /// GPS. Sem valor: o real com a API, o simulado (Talatona) com os dados
+  /// fictícios.
+  final Localizador? localizador;
 
   @override
   State<KisaluApp> createState() => _KisaluAppState();
@@ -45,6 +51,11 @@ class _KisaluAppState extends State<KisaluApp> {
       (_repositorio is RestKisaluRepository
           ? SeletorFotosDoAparelho()
           : const SeletorFotosSimulado());
+  late final Localizador _localizador =
+      widget.localizador ??
+      (_repositorio is RestKisaluRepository
+          ? const LocalizadorDoAparelho()
+          : const LocalizadorSimulado());
 
   /// Só o repositório REST tem sessão que pode expirar (401).
   Listenable? get _sessaoExpirada => switch (_repositorio) {
@@ -66,6 +77,7 @@ class _KisaluAppState extends State<KisaluApp> {
       providers: [
         Provider<KisaluRepository>.value(value: _repositorio),
         Provider<SeletorFotos?>.value(value: _seletorFotos),
+        Provider<Localizador?>.value(value: _localizador),
       ],
       child: MaterialApp.router(
         title: 'Kisalu Express',

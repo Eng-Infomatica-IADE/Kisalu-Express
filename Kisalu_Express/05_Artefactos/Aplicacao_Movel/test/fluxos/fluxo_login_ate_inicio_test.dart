@@ -291,6 +291,8 @@ void main() {
         await t.tap(find.text('Perfil'));
         await t.pumpAndSettle();
         expect(find.text('Joaquim Manuel'), findsOneWidget);
+        await t.ensureVisible(find.text('Mudar para cliente'));
+        await t.pumpAndSettle();
         await t.tap(find.text('Mudar para cliente'));
         await t.pumpAndSettle();
         expect(find.text('Boa tarde, Maria'), findsOneWidget);
@@ -312,6 +314,8 @@ void main() {
       await receberCodigo(t);
       await confirmarCodigo(t);
       await t.tap(find.text('Perfil'));
+      await t.pumpAndSettle();
+      await t.ensureVisible(find.text('Terminar sessão'));
       await t.pumpAndSettle();
       await t.tap(find.text('Terminar sessão'));
       await t.pumpAndSettle();

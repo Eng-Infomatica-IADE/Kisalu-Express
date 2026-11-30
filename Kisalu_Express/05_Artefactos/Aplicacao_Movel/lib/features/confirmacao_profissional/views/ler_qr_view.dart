@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/k_colors.dart';
+import '../../../core/theme/k_icons.dart';
 import '../../../core/theme/k_tokens.dart';
 import '../../../core/utils/k_format.dart';
 import '../../../core/widgets/widgets.dart';
@@ -12,6 +13,7 @@ import '../../../data/repositories/kisalu_repository.dart';
 import '../../../models/comprovativo.dart';
 import '../controllers/ler_qr_controller.dart';
 import '../widgets/visor_qr.dart';
+import 'ler_qr_camara_view.dart';
 
 /// Ecrã 16 · Confirmar serviço (profissional) — ver
 /// docs/design/SCREENS.md#ecra-16. Vive dentro do `AppShell` (separador QR em
@@ -57,10 +59,8 @@ class _Conteudo extends StatelessWidget {
                   Padding(
                     padding: EdgeInsets.fromLTRB(margem, K.s4 + 1, margem, 0),
                     child: Text(
-                      // Ainda não há leitor de QR (sem pacote de câmara,
-                      // RM03): não se promete a câmara (QA-17).
-                      'Peça ao cliente o código de 6 dígitos que aparece '
-                      'no ecrã dele.',
+                      'Leia o QR do cliente com a câmara ou peça-lhe o '
+                      'código de 6 dígitos que aparece no ecrã dele.',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodyLarge!.copyWith(
                         color: KColors.branco.withValues(alpha: .85),
@@ -172,6 +172,18 @@ class _CartaoCodigoState extends State<_CartaoCodigo> {
     }
   }
 
+  /// Abre a câmara e confirma com o QR lido (o meio de pagamento escolhido
+  /// abaixo vai junto).
+  Future<void> _lerComCamara() async {
+    final c = context.read<LerQrController>();
+    final token = await LerQrCamaraView.abrir(context);
+    if (token == null || !mounted) return;
+    final pedidoId = await c.confirmarComQr(token);
+    if (pedidoId != null && mounted) {
+      context.push(AppRoutes.servicoConfirmado(pedidoId));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.watch<LerQrController>();
@@ -191,6 +203,17 @@ class _CartaoCodigoState extends State<_CartaoCodigo> {
               style: Theme.of(context).textTheme.titleMedium!
                   .copyWith(fontWeight: FontWeight.w700),
             ),
+          ),
+          const SizedBox(height: K.s8),
+          KSecondaryButton(
+            rotulo: 'Ler o QR com a câmara',
+            icone: KIcons.codigoQr,
+            onPressed: c.aConfirmar ? null : _lerComCamara,
+          ),
+          const SizedBox(height: K.s12),
+          Text(
+            'Ou escreva o código que o cliente lhe diz:',
+            style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: K.s8),
           KTextField(

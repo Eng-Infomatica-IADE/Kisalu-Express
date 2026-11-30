@@ -7,9 +7,9 @@ import '../../../data/repositories/kisalu_repository.dart';
 import '../../../models/comprovativo.dart';
 import '../../../models/trabalho_por_confirmar.dart';
 
-/// Estado do ecrã 16 · Confirmar serviço (separador QR do profissional). Não
-/// há leitura por câmara: o visor é só desenho e o código de 6 dígitos que o
-/// cliente diz é a forma de confirmar.
+/// Estado do ecrã 16 · Confirmar serviço (separador QR do profissional).
+/// Confirma-se lendo o QR do cliente com a câmara ou com o código de 6
+/// dígitos que o cliente diz.
 class LerQrController extends ChangeNotifier {
   LerQrController(this._repositorio);
 
@@ -83,6 +83,32 @@ class LerQrController extends ChangeNotifier {
     try {
       final servico = await _repositorio.confirmarServicoComCodigo(
         KValidators.normalizarCodigo(codigo)!,
+        meio: meio,
+      );
+      _definir(() => aConfirmar = false);
+      return servico.pedidoId;
+    } on KisaluException catch (e) {
+      _definir(() {
+        aConfirmar = false;
+        erro = e.mensagem;
+      });
+      return null;
+    }
+  }
+
+  /// "Ler o QR com a câmara": confirma com o texto lido do QR. Devolve o
+  /// id do pedido confirmado, ou null se ficou no ecrã (o erro aparece no
+  /// campo do código).
+  Future<String?> confirmarComQr(String tokenQr) async {
+    if (aConfirmar) return null;
+    if (tokenQr.trim().isEmpty) return null;
+    _definir(() {
+      erro = null;
+      aConfirmar = true;
+    });
+    try {
+      final servico = await _repositorio.confirmarServicoComQr(
+        tokenQr,
         meio: meio,
       );
       _definir(() => aConfirmar = false);

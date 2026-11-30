@@ -8,6 +8,7 @@ import '../../models/conversa.dart';
 import '../../models/estado_pedido.dart';
 import '../../models/estatisticas_avaliacoes.dart';
 import '../../models/foto_escolhida.dart';
+import '../../models/horario_dia.dart';
 import '../../models/morada.dart';
 import '../../models/mensagem.dart';
 import '../../models/notificacao.dart';
@@ -329,8 +330,36 @@ abstract interface class KisaluRepository {
     MeioPagamento meio = MeioPagamento.dinheiro,
   });
 
+  /// 16 · "Ler o QR com a câmara": confirma com o texto lido do QR do
+  /// cliente (`token_qr`). Mesmos erros que [confirmarServicoComCodigo]; um
+  /// QR expirado (10 min) ou de outro serviço dá [ValidacaoException].
+  Future<ServicoConfirmado> confirmarServicoComQr(
+    String tokenQr, {
+    MeioPagamento meio = MeioPagamento.dinheiro,
+  });
+
   /// 17 · null → "não encontrado".
   Future<ServicoConfirmado?> servicoConfirmado(String pedidoId);
+
+  // ------------------------------- Profissional · galeria e horário (RF06/RF15)
+
+  /// "Trabalhos feitos": as fotos da galeria do próprio profissional.
+  Future<List<TrabalhoFeito>> minhaGaleria();
+
+  /// Junta 1 a 5 fotos à galeria, com uma legenda opcional (até 150 car.).
+  Future<void> adicionarFotosGaleria(
+    List<FotoEscolhida> fotos, {
+    String? legenda,
+  });
+
+  /// Tira uma foto da galeria.
+  Future<void> removerFotoGaleria(String id);
+
+  /// Horário semanal do profissional; vazio = sem horário definido.
+  Future<List<HorarioDia>> meuHorario();
+
+  /// Substitui o horário semanal (lista vazia apaga-o).
+  Future<void> guardarHorario(List<HorarioDia> horario);
 
   // -------------------------------------------------------- 18 · 19 · Conversas
 
@@ -372,4 +401,7 @@ abstract interface class KisaluRepository {
 
   /// Profissionais posicionados no mapa estático.
   Future<List<PinMapa>> pinsMapa();
+
+  /// 22 · "Centrar no meu local": os pins à volta da posição GPS.
+  Future<List<PinMapa>> pinsMapaEm(double latitude, double longitude);
 }

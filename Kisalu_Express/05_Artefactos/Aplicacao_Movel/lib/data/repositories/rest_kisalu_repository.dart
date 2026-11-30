@@ -10,6 +10,7 @@ import '../../models/conversa.dart';
 import '../../models/estado_pedido.dart';
 import '../../models/estatisticas_avaliacoes.dart';
 import '../../models/foto_escolhida.dart';
+import '../../models/horario_dia.dart';
 import '../../models/morada.dart';
 import '../../models/json_leitura.dart';
 import '../../models/mensagem.dart';
@@ -865,6 +866,73 @@ class RestKisaluRepository implements KisaluRepository {
   }
 
   @override
+  Future<ServicoConfirmado> confirmarServicoComQr(
+    String tokenQr, {
+    MeioPagamento meio = MeioPagamento.dinheiro,
+  }) async {
+    final data = _mapa(
+      await _api.post('/pedidos/confirmar', {
+        'token_qr': tokenQr.trim(),
+        'metodo_pagamento': meio.chave,
+      }),
+    );
+    _alteracoes.avisar();
+    return ServicoConfirmado.fromJson(data);
+  }
+
+  // ------------------------------- Profissional · galeria e horário (RF06/RF15)
+
+  /// Perfil público do próprio profissional (o id do profissional é o da
+  /// conta): traz `trabalhos_feitos` e `disponibilidade`.
+  Future<Map<String, dynamic>> _meuPerfilPublico() async {
+    final id = JsonLeitura.id(_mapa(await _api.get('/eu'))['id']);
+    if (!_idValido(id)) throw const ServidorException();
+    return _mapa(await _api.get('/profissionais/$id'));
+  }
+
+  @override
+  Future<List<TrabalhoFeito>> minhaGaleria() async => JsonLeitura.lista(
+    (await _meuPerfilPublico())['trabalhos_feitos'],
+    TrabalhoFeito.fromJson,
+  );
+
+  @override
+  Future<void> adicionarFotosGaleria(
+    List<FotoEscolhida> fotos, {
+    String? legenda,
+  }) async {
+    if (fotos.isEmpty) {
+      throw const ValidacaoException('Escolha pelo menos uma foto.');
+    }
+    final texto = legenda?.trim() ?? '';
+    await _api.enviarFicheiros(
+      'POST',
+      '/profissionais/eu/trabalhos',
+      campos: {if (texto.isNotEmpty) 'legenda': texto},
+      ficheiros: {'fotos': fotos.take(5).toList()},
+    );
+  }
+
+  @override
+  Future<void> removerFotoGaleria(String id) async {
+    if (!_idValido(id)) throw const NaoEncontradoException();
+    await _api.delete('/profissionais/eu/trabalhos/$id');
+  }
+
+  @override
+  Future<List<HorarioDia>> meuHorario() async => JsonLeitura.lista(
+    (await _meuPerfilPublico())['disponibilidade'],
+    HorarioDia.fromJson,
+  );
+
+  @override
+  Future<void> guardarHorario(List<HorarioDia> horario) async {
+    await _api.put('/profissionais/eu/disponibilidade', {
+      'horarios': [for (final h in horario) h.toJson()],
+    });
+  }
+
+  @override
   Future<ServicoConfirmado?> servicoConfirmado(String pedidoId) async =>
       _idValido(pedidoId)
       ? _obterOuNull(
@@ -960,4 +1028,15 @@ class RestKisaluRepository implements KisaluRepository {
   @override
   Future<List<PinMapa>> pinsMapa() =>
       _lista('/profissionais/mapa', PinMapa.fromJson, query: {'raio_km': '5'});
+
+  @override
+  Future<List<PinMapa>> pinsMapaEm(double latitude, double longitude) => _lista(
+    '/profissionais/mapa',
+    PinMapa.fromJson,
+    query: {
+      'raio_km': '5',
+      'lat': latitude.toStringAsFixed(6),
+      'lng': longitude.toStringAsFixed(6),
+    },
+  );
 }

@@ -31,6 +31,8 @@ import '../../features/trabalho/views/trabalho_detalhe_view.dart';
 import '../widgets/app_shell.dart';
 import '../../features/conta/views/favoritos_view.dart';
 import '../../features/conta/views/meus_dados_view.dart';
+import '../../features/area_profissional/views/meu_horario_view.dart';
+import '../../features/area_profissional/views/minha_galeria_view.dart';
 import '../../features/conta/views/moradas_view.dart';
 import '../../features/conta/views/privacidade_view.dart';
 import 'app_routes.dart';
@@ -171,6 +173,8 @@ GoRouter createRouter({String? initialLocation}) => GoRouter(
       (AppRoutes.moradas, const MoradasView()),
       (AppRoutes.favoritos, const FavoritosView()),
       (AppRoutes.privacidade, const PrivacidadeView()),
+      (AppRoutes.minhaGaleria, const MinhaGaleriaView()),
+      (AppRoutes.meuHorario, const MeuHorarioView()),
     ])
       GoRoute(
         path: caminho,

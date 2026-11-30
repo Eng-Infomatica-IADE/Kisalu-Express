@@ -9,6 +9,7 @@ import '../../../core/theme/k_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/kisalu_repository.dart';
 import '../../../models/pin_mapa.dart';
+import '../../../services/localizador.dart';
 import '../controllers/mapa_controller.dart';
 import '../widgets/mapa_estatico.dart';
 import '../widgets/pin_profissional.dart';
@@ -33,6 +34,21 @@ class _Conteudo extends StatelessWidget {
 
   void _lista(BuildContext context) =>
       context.canPop() ? context.pop() : context.go(AppRoutes.inicio);
+
+  /// Pede a posição GPS e volta a carregar os pins à volta dela.
+  Future<void> _centrar(BuildContext context) async {
+    final localizador = Localizador.de(context);
+    final c = context.read<MapaController>();
+    String? erro;
+    try {
+      final p = await localizador.posicaoAtual();
+      erro = await c.centrar(p.latitude, p.longitude);
+    } on LocalizacaoIndisponivel catch (e) {
+      erro = e.mensagem;
+    }
+    if (!context.mounted) return;
+    mostrarKSnack(context, erro ?? 'Mapa centrado no seu local.');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -103,8 +119,9 @@ class _Conteudo extends StatelessWidget {
                                 KIconButton(
                                   icone: KIcons.recentrar,
                                   rotulo: 'Centrar no meu local',
-                                  onPressed: () =>
-                                      mostrarKSnack(context, 'Em breve'),
+                                  onPressed: c.aCentrar
+                                      ? null
+                                      : () => _centrar(context),
                                 ),
                                 const SizedBox(height: K.s12),
                                 if (pin != null)

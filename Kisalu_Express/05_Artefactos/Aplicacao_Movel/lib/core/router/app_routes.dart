@@ -19,6 +19,9 @@ abstract final class AppRoutes {
   static const moradas = '/conta/moradas';
   static const favoritos = '/conta/favoritos';
   static const privacidade = '/conta/privacidade';
+  // Só do profissional (F-01q): galeria e horário semanal.
+  static const minhaGaleria = '/conta/galeria';
+  static const meuHorario = '/conta/horario';
 
   /// Novo pedido a começar no passo 1. É o único valor aceite de `?novo=`.
   static const novoPedidoInicio = '/novo-pedido?novo=1';

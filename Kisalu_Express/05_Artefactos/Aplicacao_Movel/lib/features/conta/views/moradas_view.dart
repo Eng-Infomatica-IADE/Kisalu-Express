@@ -7,6 +7,7 @@ import '../../../core/theme/k_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/kisalu_repository.dart';
 import '../../../models/morada.dart';
+import '../../../services/localizador.dart';
 import '../controllers/moradas_controller.dart';
 import '../widgets/folha_morada.dart';
 
@@ -80,9 +81,14 @@ class MoradasView extends StatelessWidget {
 
 Future<void> abrirFolhaMorada(BuildContext context, [Morada? morada]) async {
   final c = context.read<MoradasController>();
+  final localizador = Localizador.de(context);
   final guardou = await mostrarKFolha<bool>(
     context,
-    builder: (_) => FolhaMorada(morada: morada, guardar: c.guardar),
+    builder: (_) => FolhaMorada(
+      morada: morada,
+      guardar: c.guardar,
+      localizador: localizador,
+    ),
   );
   if (guardou == true && context.mounted) {
     mostrarKSnack(context, 'Morada guardada.');

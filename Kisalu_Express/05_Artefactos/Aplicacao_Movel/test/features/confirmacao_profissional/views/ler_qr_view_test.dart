@@ -30,7 +30,10 @@ void main() {
   testWidgets('mostra os textos-chave do Figma', (t) async {
     await abrir(t);
     for (final s in [
-      'Peça ao cliente o código de 6 dígitos que aparece no ecrã dele.',
+      'Leia o QR do cliente com a câmara ou peça-lhe o código de 6 dígitos '
+          'que aparece no ecrã dele.',
+      'Ler o QR com a câmara',
+      'Ou escreva o código que o cliente lhe diz:',
       'Código de confirmação',
       'Código do cliente',
       '482 173',

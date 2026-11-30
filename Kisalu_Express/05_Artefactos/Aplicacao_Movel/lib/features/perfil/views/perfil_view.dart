@@ -180,6 +180,21 @@ class _Perfil extends StatelessWidget {
                   descricao: KFormat.moradas(u.moradasGuardadas),
                   onTap: () => context.push(AppRoutes.moradas),
                 ),
+                // Galeria e horário só do profissional (RF06, RF15).
+                if (emModoProfissional) ...[
+                  LinhaMenuPerfil(
+                    icone: KIcons.galeria,
+                    titulo: 'Os meus trabalhos',
+                    descricao: 'Fotos que os clientes veem',
+                    onTap: () => context.push(AppRoutes.minhaGaleria),
+                  ),
+                  LinhaMenuPerfil(
+                    icone: KIcons.relogio,
+                    titulo: 'Horário de trabalho',
+                    descricao: 'Dias e horas em que trabalha',
+                    onTap: () => context.push(AppRoutes.meuHorario),
+                  ),
+                ],
                 // Os favoritos são só do cliente (RF13).
                 if (!emModoProfissional)
                   LinhaMenuPerfil(

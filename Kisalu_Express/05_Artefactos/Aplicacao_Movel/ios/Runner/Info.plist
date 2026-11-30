@@ -67,7 +67,9 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>A Kisalu usa a câmara para fotografar o problema, o documento de identidade e o rosto.</string>
+	<string>A Kisalu usa a câmara para ler o QR do cliente e para fotografar o problema, o documento de identidade e o rosto.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>A Kisalu usa a sua localização para guardar a morada e mostrar os profissionais mais perto.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>A Kisalu abre a galeria para escolher fotos do problema.</string>
 </dict>
