@@ -10,7 +10,7 @@
 | **6. Docente(s)** | Fabio Guilherme; João Pedro Duarte Barros Monge; Miguel Boavida; Nathan Campos; Pedro Rosa; Paula Neves; André da Cunha Torcato; Ricardo Manuel Freitas de Sousa |
 | **7. Estudantes participantes** | Álvaro da Silva; Adilson Yango; Milton Malavo (Grupo 05) |
 | **8. Palavras-chave** | Marketplace de serviços; economia informal; biscateiros; Angola; Flutter; API REST; MySQL; geolocalização; QR Code; código SMS; reputação verificável |
-| **9. Tecnologias utilizadas** | Flutter / Dart (Provider, go_router); Node.js / Express 5 / TypeScript (API REST); MySQL 8; Docker Compose; JWT; autenticação por código SMS (simulado); QR Code; Matemática Discreta aplicada (estatística das avaliações e simulação de Monte Carlo); Vitest e flutter test; Figma; Google Forms; Git, GitHub e GitHub Projects |
+| **9. Tecnologias utilizadas** | Flutter / Dart (Provider, go_router); Node.js / Express 5 / TypeScript (API REST, publicada); Angular 21 (painel de administração); MySQL 8; Docker e Nginx; JWT; autenticação por código SMS (simulado); QR Code; Matemática Discreta aplicada (estatística das avaliações e simulação de Monte Carlo); Vitest e flutter test; Figma; Google Forms; Git, GitHub e GitHub Projects |
 
 ## 10. Resumo curto
 

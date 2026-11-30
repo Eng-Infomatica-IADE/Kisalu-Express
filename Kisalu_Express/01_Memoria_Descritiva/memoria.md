@@ -57,7 +57,7 @@ Figma (mockups e protótipo); Google Forms (questionário); Android Studio e Vis
 
 ### iii. Tecnologias utilizadas
 
-Flutter e Dart (Provider, go_router); Node.js, Express 5 e TypeScript; MySQL 8 em Docker; autenticação por código SMS (simulado) e JSON Web Tokens; geração de QR Code; geolocalização e mapa. A leitura do QR Code com a câmara e as notificações push ficam para a 3.ª entrega.
+Flutter e Dart (Provider, go_router); Node.js, Express 5 e TypeScript; MySQL 8 num servidor remoto; Angular 21 no painel de administração; Docker e Nginx na publicação; autenticação por código SMS (simulado), JSON Web Tokens e, para o admin, email e senha; geração de QR Code; câmara e galeria para fotografias; mapa. A leitura do QR Code com a câmara, o GPS e as notificações push ficam para a 3.ª entrega.
 
 ### iv. Estrutura da equipa
 
@@ -75,11 +75,11 @@ Todos os elementos participam em todas as frentes; cada um assume a responsabili
 
 ### i. Descrição da solução desenvolvida
 
-Sistema cliente-servidor em três camadas: app móvel Flutter (MVC, Provider, go_router), API REST em Node.js, Express 5 e TypeScript (routes, controllers, models e services) e base de dados MySQL 8 em Docker, com SMS simulado e uploads privados. O diagrama está em [arquitetura-v3.png](../04_Documentacao_Tecnica/arquitetura-v3.png).
+Sistema cliente-servidor em três camadas: app móvel Flutter (MVC, Provider, go_router), API REST em Node.js, Express 5 e TypeScript (routes, controllers, models e services) e base de dados MySQL 8, com SMS simulado e uploads privados. A API está publicada em <https://api.kisalu.malavo.tech/api> e cria a base e aplica as migrations sozinha no arranque. Um painel de administração web em Angular usa a mesma API. O diagrama está em [arquitetura-v3.png](../04_Documentacao_Tecnica/arquitetura-v3.png).
 
 Estão concluídos a proposta de projeto (v1 e v2), a identidade visual, o Mobile App Style Guide, a pesquisa com utilizadores, a avaliação heurística, o modelo do domínio e o protótipo em Figma. A app tem 30 ecrãs e folhas documentadas, com cliente e prestador (ecrãs 11 a 22 do lado do prestador, mais notificações, ajuda, detalhe do trabalho, edição de pedido, reporte de problema, comprovativo e recusa de proposta) e consome a API REST, com 82 endpoints documentados no formato bocoup e no Swagger. A base de dados tem os scripts `create`, `populate` e `queries` separados, com triggers e vistas.
 
-O código está em três repositórios: [Kisalu-Express](https://github.com/Eng-Infomatica-IADE/Kisalu-Express) (documentação e artefactos), [kissalu-app](https://github.com/Eng-Infomatica-IADE/kissalu-app) (front-end) e [kisalu-api](https://github.com/Eng-Infomatica-IADE/kisalu-api) (back-end e base de dados). Uma cópia do código está em `05_Artefactos`. O planeamento está no [GitHub Projects](https://github.com/orgs/Eng-Infomatica-IADE/projects/1) (26 tarefas concluídas, 7 em curso, 11 por fazer).
+O código está em três repositórios: [Kisalu-Express](https://github.com/Eng-Infomatica-IADE/Kisalu-Express) (documentação e artefactos), [kissalu-app](https://github.com/Eng-Infomatica-IADE/kissalu-app) (front-end) e [kisalu-api](https://github.com/Eng-Infomatica-IADE/kisalu-api) (back-end e base de dados) e [kisalu-admin](https://github.com/Eng-Infomatica-IADE/kisalu-admin) (painel de administração). Uma cópia do código está em `05_Artefactos`. O planeamento está no [GitHub Projects](https://github.com/orgs/Eng-Infomatica-IADE/projects/1) (34 tarefas concluídas, 1 em curso, 9 por fazer).
 
 ### ii. Funcionalidades principais
 
@@ -91,7 +91,9 @@ O código está em três repositórios: [Kisalu-Express](https://github.com/Eng-
 - Reporte de problemas antes de confirmar e depois, até 7 dias.
 - Lado do prestador: registo em três passos, verificação de identidade (documentos privados), envio de propostas, detalhe do trabalho aceite e leitura do QR do cliente.
 - Perfil do profissional com portefólio de trabalhos feitos e "Avaliações em números".
-- Avaliação mútua, histórico de pedidos, conversas, notificações e ajuda.
+- Avaliação mútua, histórico de pedidos, conversas com fotos, notificações que abrem o ecrã certo e ajuda.
+- Conta: dados pessoais, foto de perfil, moradas guardadas, favoritos e apagar a conta.
+- Painel de administração: aprovar verificações de identidade, acompanhar reclamações, gerir contas, categorias e perguntas frequentes.
 
 ### iii. Contributos relevantes
 
@@ -117,7 +119,7 @@ O código está em três repositórios: [Kisalu-Express](https://github.com/Eng-
 
 - Pagamentos reais integrados ficam fora do âmbito; o valor é combinado na app e pago diretamente ao profissional.
 - A verificação de identidade dos profissionais é simulada com dados fictícios e o SMS é simulado (o código aparece no terminal do servidor).
-- A leitura do QR Code com a câmara, a captura de documento, as notificações push e o GPS em tempo real ainda não estão integrados; a app corre, para já, no browser e no emulador.
+- A leitura do QR Code com a câmara, as notificações push e o GPS ainda não estão integrados; a app corre, para já, no browser e no emulador, ligada à API publicada.
 - A pesquisa tem 8 participantes, numa amostra urbana e qualificada, e só um profissional respondeu ao bloco próprio (nota de 1 em 5 à app). A adesão dos profissionais é o maior risco e tem de ser validada.
 - A simulação de Monte Carlo usa parâmetros de velocidade e atraso assumidos, ainda não calibrados com dados reais.
 
@@ -125,12 +127,11 @@ O código está em três repositórios: [Kisalu-Express](https://github.com/Eng-
 
 3.ª entrega:
 
-- Leitor de QR Code com a câmara, captura de documento de identidade, notificações push, GPS e lista de favoritos.
+- Leitor de QR Code com a câmara, notificações push, GPS nas moradas e no mapa, e o profissional gerir a galeria e o horário.
 - App instalada num telemóvel real e testes de usabilidade com utilizadores.
 - Manual de utilizador, póster, vídeo de demonstração e vídeo de apresentação.
 
 Depois do semestre:
 
 - Integração com meios de pagamento locais, com retenção do valor até à confirmação (RF18).
-- Painel de administração para moderação e verificação de profissionais.
 - Publicação nas lojas de aplicações e testes com utilizadores reais em Luanda.

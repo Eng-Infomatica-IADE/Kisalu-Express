@@ -33,7 +33,8 @@
 |---|---|
 | [Kisalu-Express](https://github.com/Eng-Infomatica-IADE/Kisalu-Express) (este) | Documentação, entregas e cópia dos artefactos em `Kisalu_Express/05_Artefactos` |
 | [kissalu-app](https://github.com/Eng-Infomatica-IADE/kissalu-app) | Front-end Flutter (código em `app/`) |
-| [kisalu-api](https://github.com/Eng-Infomatica-IADE/kisalu-api) | Back-end Node.js e scripts SQL |
+| [kisalu-api](https://github.com/Eng-Infomatica-IADE/kisalu-api) | Back-end Node.js e scripts SQL. Publicada em <https://api.kisalu.malavo.tech/api> (Swagger em `/docs`) |
+| [kisalu-admin](https://github.com/Eng-Infomatica-IADE/kisalu-admin) | Painel de administração web em Angular 21 (verificações de identidade, reclamações, contas, categorias e perguntas frequentes) |
 
 ## Estrutura de `Kisalu_Express/05_Artefactos`
 
@@ -41,7 +42,8 @@
 05_Artefactos/
   Aplicacao_Movel/    app Flutter/Dart
   Backend/            API REST (Node.js, Express 5, TypeScript)
-  Base_Dados/         create.sql, populate.sql, queries.sql
+  Base_Dados/         create.sql, populate.sql, queries.sql e migrations/
+  Painel_Admin/       painel de administração web (Angular)
   Apresentacoes/      slides de cada apresentação
   identidade-visual/  brand book, logótipos e ícones
 ```
@@ -76,16 +78,17 @@ Marketplace móvel que liga clientes a prestadores de serviços informais (bisca
 
 ## Estado
 
-**2.ª entrega: protótipo alfa com servidor, base de dados e app a funcionar em conjunto.**
+**Depois da 2.ª entrega: API publicada num servidor, app integrada com todos os fluxos principais e painel de administração.**
 
-- **App Flutter (v3):** 30 ecrãs e folhas documentados, do lado do cliente e do prestador (ecrãs 11 a 22), ligados à API real. 703 testes automáticos.
-- **API REST** (Node.js, Express 5, TypeScript): 82 endpoints documentados em formato bocoup e no Swagger. 83 testes automáticos.
-- **Base de dados** MySQL 8 em Docker, com `create`, `populate` e `queries` separados, triggers e vistas.
+- **App Flutter (v3):** ecrãs do cliente e do prestador ligados à API publicada, com fotos reais (câmara e galeria) no pedido, na verificação de identidade, nas reclamações e no chat; alteração de preço com aprovação; meio de pagamento; conta (dados, foto, moradas, favoritos, apagar conta); notificações que abrem o ecrã certo; atualização automática dos ecrãs abertos. 777 testes automáticos.
+- **API REST** (Node.js, Express 5, TypeScript): publicada em <https://api.kisalu.malavo.tech/api>, documentada em formato bocoup e no Swagger. Inclui os endpoints do painel de administração e a entrada do admin com email e senha. 120 testes automáticos.
+- **Painel de administração** (Angular 21): aprovar verificações de identidade, acompanhar reclamações, gerir contas, categorias e perguntas frequentes. 111 testes automáticos. Ver [painel-admin.md](Kisalu_Express/04_Documentacao_Tecnica/painel-admin.md).
+- **Base de dados** MySQL 8 num servidor remoto, com `create`, `populate` e `queries` separados, triggers e vistas. A API cria a base e aplica as migrations sozinha no arranque.
 - **QA ponta a ponta** contra a API real: 154 verificações, 0 falhas. O teste encontrou e corrigiu falhas (avaliar, confirmação com dois serviços ativos, recusar e editar pedidos, sessão guardada, validação do telemóvel angolano, documentos de identidade privados). Detalhe em [testes-qa.md](Kisalu_Express/06_Dados_Investigacao/testes-qa.md).
 - **Matemática Discreta:** estatística das avaliações (média, mediana, desvio padrão, intervalo de confiança, média bayesiana) e simulação de Monte Carlo da probabilidade de chegar a tempo. Ver [matematica.md](Kisalu_Express/04_Documentacao_Tecnica/matematica.md).
-- **Em falta para a 3.ª entrega:** leitor de QR Code com a câmara, captura de documento, notificações push, GPS, favoritos, manual de utilizador, póster, vídeos e app instalada num telemóvel.
+- **Em falta para a 3.ª entrega:** leitor de QR Code com a câmara, notificações push, GPS (moradas e "Centrar no meu local"), o profissional gerir a galeria e o horário, manual de utilizador, póster, vídeos e app instalada num telemóvel.
 
-Planeamento no [GitHub Projects](https://github.com/orgs/Eng-Infomatica-IADE/projects/1) (26 concluídas, 7 em curso, 11 por fazer). Documentação técnica em [Kisalu_Express/04_Documentacao_Tecnica](Kisalu_Express/04_Documentacao_Tecnica/README.md).
+Planeamento no [GitHub Projects](https://github.com/orgs/Eng-Infomatica-IADE/projects/1) (34 concluídas, 1 em curso, 9 por fazer). Documentação técnica em [Kisalu_Express/04_Documentacao_Tecnica](Kisalu_Express/04_Documentacao_Tecnica/README.md).
 
 ## Mockups
 
@@ -93,4 +96,4 @@ Planeamento no [GitHub Projects](https://github.com/orgs/Eng-Infomatica-IADE/pro
 
 ## Tecnologias
 
-Flutter / Dart · Node.js, Express 5 e TypeScript (API REST) · MySQL 8 · Docker Compose · Vitest e flutter test · Figma · GitHub Projects
+Flutter / Dart · Node.js, Express 5 e TypeScript (API REST) · Angular 21 (painel de administração) · MySQL 8 · Docker e Nginx · Vitest, Playwright e flutter test · Figma · GitHub Projects
