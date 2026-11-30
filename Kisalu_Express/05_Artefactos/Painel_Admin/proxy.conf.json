@@ -1,0 +1,12 @@
+{
+  "/api": {
+    "target": "https://api.kisalu.malavo.tech",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/uploads": {
+    "target": "https://api.kisalu.malavo.tech",
+    "secure": false,
+    "changeOrigin": true
+  }
+}

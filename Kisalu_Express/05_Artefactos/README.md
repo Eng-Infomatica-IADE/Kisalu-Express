@@ -4,9 +4,10 @@
 
 | Pasta | O que é | Origem | Como correr |
 |---|---|---|---|
-| [Aplicacao_Movel](Aplicacao_Movel) | App Flutter/Dart (cliente e prestador, 30 ecrãs e folhas, v3; 703 testes) | Conteúdo de `app/` do repositório [kissalu-app](https://github.com/Eng-Infomatica-IADE/kissalu-app) | `flutter run --dart-define=KISALU_API=http://10.0.2.2:3000/api` (10.0.2.2 é o endereço do computador visto pelo emulador Android) |
-| [Backend](Backend) | API REST em Node.js, Express 5 e TypeScript (82 endpoints, 83 testes) | Repositório [kisalu-api](https://github.com/Eng-Infomatica-IADE/kisalu-api), sem segredos nem SQL | `docker compose up -d --build` (ou `docker compose up -d db` e `npm run dev`) (ver [LEIA-ME](Backend/LEIA-ME.md)) |
-| [Base_Dados](Base_Dados) | Base de dados MySQL 8: `create.sql`, `populate.sql`, `queries.sql` | `database/` do repositório kisalu-api | Executados na criação do contentor da BD (docker compose) |
+| [Aplicacao_Movel](Aplicacao_Movel) | App Flutter/Dart (cliente e prestador, ligada à API publicada; 777 testes) | Conteúdo de `app/` do repositório [kissalu-app](https://github.com/Eng-Infomatica-IADE/kissalu-app) | `flutter run --dart-define=KISALU_API=https://api.kisalu.malavo.tech/api` (ou `http://10.0.2.2:3000/api` com a API local no emulador Android) |
+| [Backend](Backend) | API REST em Node.js, Express 5 e TypeScript, publicada em <https://api.kisalu.malavo.tech/api> (120 testes) | Repositório [kisalu-api](https://github.com/Eng-Infomatica-IADE/kisalu-api), sem segredos nem SQL | `npm run dev` ou `docker compose up -d --build`, com a base MySQL definida no `.env` (ver [LEIA-ME](Backend/LEIA-ME.md)) |
+| [Base_Dados](Base_Dados) | Base de dados MySQL 8: `create.sql`, `populate.sql`, `queries.sql` e `migrations/` | `database/` do repositório kisalu-api | A API cria a base e aplica o esquema, os dados de exemplo e as migrations no arranque |
+| [Painel_Admin](Painel_Admin) | Painel de administração web em Angular 21 (verificações, reclamações, contas, categorias, perguntas; 111 testes) | Repositório [kisalu-admin](https://github.com/Eng-Infomatica-IADE/kisalu-admin) | `npm install` e `npm start` (http://localhost:4200); entrada com a conta de admin definida no `.env` da API |
 | [Apresentacoes](Apresentacoes) | Slides de cada apresentação (`apresentacao-01`, ...) | Pasta de trabalho do grupo | – |
 
 Nota: o Gradle (Android) não aceita caminhos com caracteres como "º". Para compilar a app, copie a pasta para um caminho simples (por exemplo `C:\kisalu\`).
