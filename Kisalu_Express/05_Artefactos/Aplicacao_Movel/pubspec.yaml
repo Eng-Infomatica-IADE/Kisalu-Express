@@ -47,6 +47,8 @@ dependencies:
   url_launcher: ^6.3.3
   mobile_scanner: ^7.5.0
   geolocator: ^14.1.2
+  flutter_map: ^8.3.2
+  latlong2: ^0.10.1
 
 dev_dependencies:
   # Só nos testes: GoogleFonts.config.allowRuntimeFetching = false.

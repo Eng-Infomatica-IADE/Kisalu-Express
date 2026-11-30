@@ -122,6 +122,7 @@ void main() {
         const LocalizadorSimulado(falhar: true),
         repo: repo,
       );
+      repo.pedidas = null; // o mapa já pediu os pins à volta da morada
       await t.tap(find.bySemanticsLabel('Centrar no meu local'));
       await t.pumpAndSettle();
       expect(repo.pedidas, isNull);

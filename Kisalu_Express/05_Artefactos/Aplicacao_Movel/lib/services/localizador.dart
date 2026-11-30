@@ -2,13 +2,9 @@ import 'package:flutter/widgets.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:provider/provider.dart';
 
-/// Ponto GPS (graus decimais).
-class Coordenadas {
-  const Coordenadas(this.latitude, this.longitude);
+import '../models/coordenadas.dart';
 
-  final double latitude;
-  final double longitude;
-}
+export '../models/coordenadas.dart';
 
 /// Falha ao obter a localização, com a mensagem pronta a mostrar.
 class LocalizacaoIndisponivel implements Exception {

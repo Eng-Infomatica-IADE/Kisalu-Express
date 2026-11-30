@@ -11,11 +11,10 @@ import '../../../data/repositories/kisalu_repository.dart';
 import '../../../models/pin_mapa.dart';
 import '../../../services/localizador.dart';
 import '../controllers/mapa_controller.dart';
-import '../widgets/mapa_estatico.dart';
-import '../widgets/pin_profissional.dart';
+import '../widgets/mapa_dinamico.dart';
 
 /// Ecrã 22 · Mapa "Perto de si" — ver docs/design/SCREENS.md#ecra-22.
-/// Mapa desenhado à mão (sem pacote de mapas, RM03): os pins são o
+/// Mapa dinâmico (OpenStreetMap): arrasta-se e aproxima-se; os pins são o
 /// logótipo Kisalu e o cartão de baixo abre o perfil do profissional.
 class MapaView extends StatelessWidget {
   const MapaView({super.key});
@@ -57,18 +56,18 @@ class _Conteudo extends StatelessWidget {
     return Scaffold(
       body: Stack(
         children: [
-          const Positioned.fill(child: MapaEstatico()),
-          if (c.estado case Sucesso(:final dados))
-            Positioned.fill(
-              child: LayoutBuilder(
-                builder: (context, caixa) => Stack(
-                  children: [
-                    for (final pin in dados)
-                      _PinPosicionado(pin: pin, caixa: caixa.biggest),
-                  ],
-                ),
-              ),
+          Positioned.fill(
+            child: MapaDinamico(
+              centro: c.centro,
+              pins: switch (c.estado) {
+                Sucesso(:final dados) => dados,
+                _ => const [],
+              },
+              posicao: c.posicao,
+              selecionadoId: c.selecionadoId,
+              onSelecionar: c.selecionar,
             ),
+          ),
           SafeArea(
             child: Column(
               children: [
@@ -147,29 +146,6 @@ class _Conteudo extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Coloca o pin com a ponta em (x, y) do mapa.
-class _PinPosicionado extends StatelessWidget {
-  const _PinPosicionado({required this.pin, required this.caixa});
-
-  final PinMapa pin;
-  final Size caixa;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.watch<MapaController>();
-    const alvo = K.alvoMinimo;
-    return Positioned(
-      left: caixa.width * pin.x - alvo / 2,
-      top: caixa.height * pin.y - (alvo + K.s4),
-      child: PinProfissional(
-        nome: pin.profissional.nome,
-        selecionado: pin.profissional.id == c.selecionadoId,
-        onTap: () => c.selecionar(pin.profissional.id),
       ),
     );
   }
