@@ -210,11 +210,11 @@ class RestKisaluRepository implements KisaluRepository {
     return pendente;
   }
 
-  /// Em debug a API devolve o código (`codigo_dev`): o ecrã 11 já abre
-  /// preenchido.
+  /// Fora de produção a API devolve o código (`codigo_dev`), porque ainda
+  /// não envia SMS a sério: o ecrã 11 já abre preenchido, também no APK de
+  /// release usado nas demonstrações. Em produção o campo não vem.
   @override
-  Future<String?> codigoSmsPredefinido() async =>
-      kDebugMode ? _codigoDev : null;
+  Future<String?> codigoSmsPredefinido() async => _codigoDev;
 
   @override
   Future<bool> validarCodigoSms(String telemovel, String codigo) async {
