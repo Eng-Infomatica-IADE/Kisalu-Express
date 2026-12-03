@@ -75,8 +75,28 @@ void main() {
     );
     c.aoEscreverPonto('abc');
     expect(c.erroPonto, isNull); // some ao escrever
+    c.aoEscreverZona('');
     expect(c.avancar(), isFalse);
     expect(c.erroZona, isNotNull);
+  });
+
+  test('pedido novo começa com a zona da morada predefinida', () async {
+    final repo = MockKisaluRepository();
+    final predefinida = (await repo.moradas()).firstWhere((m) => m.predefinida);
+    final c = _c(repo);
+    await c.carregar(passoInicial: PassoNovoPedido.morada);
+    expect(c.zona, predefinida.bairro ?? predefinida.municipio);
+  });
+
+  test('"Alterar" no resumo volta ao passo e depois ao rever', () async {
+    final c = _c(MockKisaluRepository(semRede: false));
+    await c.carregar(); // abre no rever com o rascunho
+    expect(c.passo, PassoNovoPedido.rever);
+    c.alterar(PassoNovoPedido.morada);
+    expect(c.passo, PassoNovoPedido.morada);
+    expect(c.avancar(), isTrue);
+    expect(c.passo, PassoNovoPedido.rever);
+    expect(c.categoriaNome, isNotNull);
   });
 
   test('fluxo completo 1 → 2 → 3 e alterar a data (4)', () async {

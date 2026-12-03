@@ -155,23 +155,29 @@ class _FolhaMoradaState extends State<FolhaMorada> {
           ),
         ),
         const SizedBox(height: K.s16),
-        campo('rotulo', 'Nome da morada', _rotulo, dica: 'Casa', max: 40),
+        campo('rotulo', 'Nome da morada', _rotulo, dica: 'Ex.: Casa', max: 40),
         campo(
           'endereco',
           'Rua e número',
           _endereco,
-          dica: 'Rua 12, Casa 34',
+          dica: 'Ex.: Rua 12, Casa 34',
           max: 200,
         ),
         campo(
           'ponto_referencia',
           'Ponto de referência (opcional)',
           _referencia,
-          dica: 'Perto da cantina do Sr. Zé',
+          dica: 'Ex.: Perto da cantina do Sr. Zé',
           max: 200,
         ),
         campo('bairro', 'Bairro (opcional)', _bairro, max: 80),
-        campo('municipio', 'Município', _municipio, dica: 'Talatona', max: 80),
+        campo(
+          'municipio',
+          'Município',
+          _municipio,
+          dica: 'Ex.: Talatona',
+          max: 80,
+        ),
         KSecondaryButton(
           rotulo: _latitude == null
               ? 'Usar a minha localização'

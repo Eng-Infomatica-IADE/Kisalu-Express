@@ -86,7 +86,10 @@ abstract final class KTheme {
           horizontal: K.s16,
           vertical: K.s16,
         ),
-        hintStyle: text.bodyLarge?.copyWith(color: KColors.neutro500),
+        hintStyle: text.bodyLarge?.copyWith(
+          color: KColors.neutro500,
+          fontStyle: FontStyle.italic,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(K.raioBotao),
           borderSide: const BorderSide(color: KColors.areia400),

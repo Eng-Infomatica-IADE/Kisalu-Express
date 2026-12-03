@@ -82,7 +82,7 @@ class _NovoPedidoPassoDescricaoState extends State<NovoPedidoPassoDescricao> {
         KTextField(
           rotulo: 'Título do pedido',
           controller: _titulo,
-          dica: 'Fuga de água na cozinha',
+          dica: 'Ex.: Fuga de água na cozinha',
           maxCaracteres: NovoPedidoController.maxTitulo,
           erro: c.erroTitulo,
           onChanged: c.aoEscreverTitulo,
@@ -92,7 +92,7 @@ class _NovoPedidoPassoDescricaoState extends State<NovoPedidoPassoDescricao> {
         KTextField(
           rotulo: 'Descreva o problema',
           controller: _descricao,
-          dica: 'Cano a pingar debaixo do lava-loiça.',
+          dica: 'Ex.: Cano a pingar debaixo do lava-loiça.',
           linhas: 4,
           maxCaracteres: KValidators.maxDescricao,
           erro: c.erroDescricao,

@@ -52,7 +52,12 @@ class ConfirmarPropostaSheet extends StatelessWidget {
           style: text.bodyMedium!.copyWith(color: KColors.neutro700),
         ),
         const SizedBox(height: K.s4),
-        KLinhaChaveValor(rotulo: 'Profissional', valor: '${pro.nome} ✓'),
+        // Texto em vez de "✓": o símbolo aparecia como caixa vazia em alguns
+        // Android (a fonte não o tem) e só vale se estiver verificado.
+        KLinhaChaveValor(
+          rotulo: 'Profissional',
+          valor: pro.verificado ? '${pro.nome} · verificado' : pro.nome,
+        ),
         KLinhaChaveValor.preco(
           rotulo: 'Valor fechado',
           valor: c.proposta.valor,

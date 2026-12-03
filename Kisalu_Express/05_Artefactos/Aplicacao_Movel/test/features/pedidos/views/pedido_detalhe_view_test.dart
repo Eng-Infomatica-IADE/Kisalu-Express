@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:kisalu_express/core/theme/k_icons.dart';
 import 'package:kisalu_express/core/theme/k_theme.dart';
 import 'package:kisalu_express/data/repositories/kisalu_repository.dart';
+import 'package:kisalu_express/models/pedido.dart';
 import 'package:kisalu_express/data/repositories/mock_kisalu_repository.dart';
 import 'package:kisalu_express/features/pedidos/views/pedido_detalhe_view.dart';
 import 'package:provider/provider.dart';
@@ -113,7 +114,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Joaquim Manuel ✓'), findsOneWidget);
+    expect(find.text('Joaquim Manuel · verificado'), findsOneWidget);
     expect(find.text('Hoje, 15h40'), findsOneWidget);
     await t.tap(find.text('Confirmar proposta'));
     await t.pumpAndSettle();
@@ -244,4 +245,23 @@ void main() {
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
   });
+
+  testWidgets('pedido novo sem propostas mostra "À espera de propostas"', (
+    t,
+  ) async {
+    _tela(t);
+    await t.pumpWidget(_app(_SemPropostas()));
+    await t.pumpAndSettle();
+    expect(find.text('À espera de propostas'), findsOneWidget);
+    expect(find.text('Editar pedido'), findsOneWidget);
+    expect(find.text('Propostas recebidas'), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+}
+
+/// O `ped1` do mock, ainda sem nenhuma proposta.
+class _SemPropostas extends MockKisaluRepository {
+  @override
+  Future<Pedido?> pedido(String id) async =>
+      (await super.pedido(id))?.copyWith(propostas: const []);
 }

@@ -1,13 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../../core/theme/k_colors.dart';
 import '../../../core/theme/k_tokens.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../../models/coordenadas.dart';
+import '../../mapa/widgets/mapa_dinamico.dart';
 
-/// Mapa estático (placeholder): fundo `areia100`, grelha de ruas branca e pin
-/// da marca. Mostra só a zona aproximada, nunca a morada (RNF10).
+/// Mapa da zona do pedido. Com [centro] (o pedido tem coordenadas) usa os
+/// mosaicos do OpenStreetMap, como o ecrã 22, mas fixo e afastado o
+/// suficiente para mostrar só a zona aproximada (RNF10). Sem [centro] (ou
+/// nos testes, sem rede) desenha a grelha de ruas do Figma.
 class PedidoDetalheMapa extends StatelessWidget {
-  const PedidoDetalheMapa({super.key});
+  const PedidoDetalheMapa({super.key, this.centro});
+
+  final Coordenadas? centro;
+
+  /// Zoom do mapa real: um bairro inteiro, não a rua.
+  static const zoomZona = 14.5;
+  static const _alturaReal = 140.0;
 
   static const _altura = 90.0;
   static const _pinLargura = K.s24 - K.s4 / 2;
@@ -19,6 +31,10 @@ class PedidoDetalheMapa extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = centro;
+    if (c != null && MapaDinamico.urlMosaicos.isNotEmpty) {
+      return _MapaReal(centro: c);
+    }
     return Semantics(
       label: 'Mapa da zona aproximada do pedido',
       image: true,
@@ -80,4 +96,84 @@ class _RuasPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _RuasPainter oldDelegate) => false;
+}
+
+class _MapaReal extends StatelessWidget {
+  const _MapaReal({required this.centro});
+
+  final Coordenadas centro;
+
+  @override
+  Widget build(BuildContext context) {
+    final ponto = LatLng(centro.latitude, centro.longitude);
+    return Semantics(
+      label: 'Mapa da zona aproximada do pedido',
+      image: true,
+      excludeSemantics: true,
+      child: SizedBox(
+        height: PedidoDetalheMapa._alturaReal,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(K.raioMiniatura),
+          child: FlutterMap(
+            options: MapOptions(
+              initialCenter: ponto,
+              initialZoom: PedidoDetalheMapa.zoomZona,
+              backgroundColor: KColors.areia100,
+              // Só para ver a zona: arrastar aqui competia com a lista.
+              interactionOptions: const InteractionOptions(
+                flags: InteractiveFlag.none,
+              ),
+            ),
+            children: [
+              TileLayer(
+                urlTemplate: MapaDinamico.urlMosaicos,
+                userAgentPackageName: 'com.kisalu.kisalu_express',
+              ),
+              CircleLayer(
+                circles: [
+                  CircleMarker(
+                    point: ponto,
+                    radius: 400,
+                    useRadiusInMeter: true,
+                    color: KColors.laranja.withValues(alpha: .15),
+                    borderColor: KColors.laranja,
+                    borderStrokeWidth: 1.5,
+                  ),
+                ],
+              ),
+              MarkerLayer(
+                markers: [
+                  Marker(
+                    point: ponto,
+                    width: PedidoDetalheMapa._pinLargura,
+                    height: PedidoDetalheMapa._pinAltura,
+                    alignment: Alignment.topCenter,
+                    child: const KisaluMark(
+                      largura: PedidoDetalheMapa._pinLargura,
+                      altura: PedidoDetalheMapa._pinAltura,
+                      cor: KColors.laranja,
+                      corLetra: KColors.branco,
+                    ),
+                  ),
+                ],
+              ),
+              const Align(
+                alignment: Alignment.bottomRight,
+                child: ColoredBox(
+                  color: Color(0xCCFFFFFF),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: K.s4),
+                    child: Text(
+                      '© OpenStreetMap',
+                      style: TextStyle(fontSize: 10, color: KColors.neutro700),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

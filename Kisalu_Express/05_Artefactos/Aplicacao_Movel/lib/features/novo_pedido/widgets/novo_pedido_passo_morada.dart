@@ -47,7 +47,7 @@ class _NovoPedidoPassoMoradaState extends State<NovoPedidoPassoMorada> {
         KTextField(
           rotulo: 'Zona',
           controller: _zona,
-          dica: 'Talatona',
+          dica: 'Ex.: Talatona',
           icone: KIcons.localizacao,
           erro: c.erroZona,
           onChanged: c.aoEscreverZona,
@@ -56,7 +56,7 @@ class _NovoPedidoPassoMoradaState extends State<NovoPedidoPassoMorada> {
         KTextField(
           rotulo: 'Ponto de referência',
           controller: _ponto,
-          dica: 'Perto da cantina do Sr. Zé',
+          dica: 'Ex.: Perto da cantina do Sr. Zé',
           ajuda: 'Ajuda o profissional a encontrar a sua casa.',
           maxCaracteres: KValidators.maxPontoReferencia,
           erro: c.erroPonto,

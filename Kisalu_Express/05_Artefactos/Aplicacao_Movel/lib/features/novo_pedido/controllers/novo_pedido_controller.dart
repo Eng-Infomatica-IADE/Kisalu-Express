@@ -10,13 +10,17 @@ import '../../../models/foto_escolhida.dart';
 import '../../../models/novo_pedido.dart';
 import '../../../models/pedido.dart';
 
-/// Passos do fluxo "Novo pedido". Só o [rever] tem desenho no Figma (ecrã
-/// 10, "Passo 3 de 4"); a [data] (4) abre a partir do passo de rever.
+/// Passos do fluxo "Novo pedido": três passos visíveis ("Passo 3 de 3" no
+/// rever). A [data] abre a partir do rever e conta como parte do passo 3
+/// (não é um passo a seguir ao "Publicar pedido").
 enum PassoNovoPedido {
   descricao(1),
   morada(2),
   rever(3),
-  data(4);
+  data(3);
+
+  /// Passos mostrados no indicador de progresso.
+  static const total = 3;
 
   const PassoNovoPedido(this.numero);
 
@@ -188,6 +192,9 @@ class NovoPedidoController extends ChangeNotifier {
           ? await _repo.rascunhoPedido()
           : null;
       if (rascunho != null) _preencher(rascunho);
+      if (modo == ModoNovoPedido.novo && zona.trim().isEmpty) {
+        await _preencherMoradaPredefinida();
+      }
       passo =
           passoInicial ??
           (rascunho == null
@@ -205,6 +212,30 @@ class NovoPedidoController extends ChangeNotifier {
       estado = Erro(e.mensagem, semRede: e is SemRedeException);
     }
     notifyListeners();
+  }
+
+  /// Pedido novo sem zona: usa a morada predefinida do cliente, para a zona
+  /// não ficar vazia com uma dica que parece um valor já escrito.
+  Future<void> _preencherMoradaPredefinida() async {
+    try {
+      final moradas = await _repo.moradas();
+      final m = moradas.where((m) => m.predefinida).firstOrNull;
+      if (m == null) return;
+      final z = (m.bairro ?? '').trim().isNotEmpty ? m.bairro! : m.municipio;
+      zona = z.trim();
+      if (pontoReferencia.trim().isEmpty) {
+        pontoReferencia = (m.pontoReferencia ?? '').trim();
+      }
+    } on KisaluException {
+      // Sem moradas: o cliente escreve a zona à mão.
+    }
+  }
+
+  /// Nome da categoria escolhida (para o resumo do passo de rever).
+  String? get categoriaNome {
+    final id = categoriaId;
+    if (id == null) return null;
+    return categorias.where((c) => c.id == id).firstOrNull?.nome;
   }
 
   void _preencher(NovoPedido n) {
@@ -409,6 +440,15 @@ class NovoPedidoController extends ChangeNotifier {
 
   void alterarData() {
     passo = PassoNovoPedido.data;
+    notifyListeners();
+  }
+
+  /// "Alterar" num bloco do resumo: volta a esse passo; "Continuar" percorre
+  /// os passos seguintes até ao rever.
+  void alterar(PassoNovoPedido p) {
+    if (p == PassoNovoPedido.rever) return;
+    _viaPassos = true;
+    passo = p;
     notifyListeners();
   }
 

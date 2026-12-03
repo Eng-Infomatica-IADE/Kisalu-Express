@@ -71,9 +71,24 @@ Widget _comId(
 ///
 /// A galeria `/dev` e o atalho `?vazio=1` só existem em modo debug.
 /// A app arranca sempre no Login; a galeria abre-se à mão pelo URL `/dev`.
-GoRouter createRouter({String? initialLocation}) => GoRouter(
+///
+/// Com [temSessao] (só a API tem sessão), o Login e o Código SMS levam ao
+/// Início enquanto a sessão estiver ativa: na web, o botão "voltar" do
+/// navegador podia regressar a esses ecrãs depois de entrar.
+GoRouter createRouter({
+  String? initialLocation,
+  bool Function()? temSessao,
+}) => GoRouter(
   navigatorKey: _rootKey,
   initialLocation: initialLocation ?? AppRoutes.login,
+  redirect: temSessao == null
+      ? null
+      : (_, estado) {
+          final local = estado.matchedLocation;
+          final ecraDeEntrada =
+              local == AppRoutes.login || local == AppRoutes.codigoSms;
+          return ecraDeEntrada && temSessao() ? AppRoutes.inicio : null;
+        },
   errorBuilder: (_, _) => const RotaNaoEncontradaView(),
   routes: [
     if (kDebugMode)

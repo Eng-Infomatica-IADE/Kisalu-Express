@@ -119,7 +119,7 @@ class _NovoPedidoCorpo extends StatelessWidget {
                 Padding(
                   padding: EdgeInsets.fromLTRB(margem, K.s4, margem, 0),
                   child: KStepProgress(
-                    total: 4,
+                    total: PassoNovoPedido.total,
                     atual: c.passo.numero,
                     legenda: _legenda(c.passo),
                   ),

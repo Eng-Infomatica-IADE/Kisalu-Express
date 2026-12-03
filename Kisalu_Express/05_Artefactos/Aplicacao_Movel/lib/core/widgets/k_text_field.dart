@@ -157,7 +157,10 @@ class _KTextFieldState extends State<KTextField> {
         cursorColor: KColors.laranja,
         decoration: InputDecoration(
           hintText: widget.dica,
-          hintStyle: text.bodyLarge!.copyWith(color: KColors.neutro500),
+          hintStyle: text.bodyLarge!.copyWith(
+            color: KColors.neutro500,
+            fontStyle: FontStyle.italic,
+          ),
           filled: true,
           fillColor: widget.ativo ? KColors.branco : KColors.areia100,
           counterText: '', // contador próprio, por baixo à direita

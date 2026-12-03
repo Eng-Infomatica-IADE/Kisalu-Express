@@ -1,4 +1,5 @@
 import 'alteracao_preco.dart';
+import 'coordenadas.dart';
 import 'estado_pedido.dart';
 import 'json_leitura.dart';
 import 'profissional.dart';
@@ -36,6 +37,7 @@ class Pedido {
     this.conversaId,
     this.aceiteEm,
     this.alteracoesPreco = const [],
+    this.coordenadas,
   });
 
   /// PedidoJSON. Na lista, `propostas` vem vazio.
@@ -53,6 +55,10 @@ class Pedido {
     // Só para o profissional da proposta aceite (RNF10).
     final contacto = JsonLeitura.mapaOuNull(j['contacto_cliente']);
     final estado = EstadoPedido.doServidor(j['estado']);
+    double? grau(Object? v) =>
+        v is num ? v.toDouble() : double.tryParse(v?.toString() ?? '');
+    final lat = grau(contacto?['latitude'] ?? morada?['latitude']);
+    final lng = grau(contacto?['longitude'] ?? morada?['longitude']);
     String? textoCheio(Object? v) {
       final t = JsonLeitura.textoOuNull(v)?.trim();
       return t == null || t.isEmpty ? null : t;
@@ -104,6 +110,7 @@ class Pedido {
         acordo?['alteracoes_preco'] ?? j['alteracoes_preco'],
         AlteracaoPreco.fromJson,
       ),
+      coordenadas: lat == null || lng == null ? null : Coordenadas(lat, lng),
     );
   }
 
@@ -167,6 +174,10 @@ class Pedido {
   /// Pedidos de outro preço do profissional (o último é o mais recente).
   final List<AlteracaoPreco> alteracoesPreco;
 
+  /// Coordenadas da morada (só para o cliente e para o profissional com a
+  /// proposta aceite, RNF10); null para os outros ou sem GPS na morada.
+  final Coordenadas? coordenadas;
+
   /// Alteração à espera da resposta do cliente; null se não há.
   AlteracaoPreco? get alteracaoPendente =>
       alteracoesPreco.where((a) => a.pendente).lastOrNull;
@@ -219,5 +230,6 @@ class Pedido {
     alteracoesPreco: limparAceitacao
         ? const []
         : (alteracoesPreco ?? this.alteracoesPreco),
+    coordenadas: coordenadas,
   );
 }

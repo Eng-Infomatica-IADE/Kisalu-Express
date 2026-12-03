@@ -24,8 +24,8 @@ void main() {
     AppRoutes.avaliar('ped1'): 'Avaliar serviço',
     AppRoutes.pedidos: 'Os seus pedidos',
     '${AppRoutes.qr}?vazio=1': 'Ainda não tem serviços para confirmar',
-    AppRoutes.novoPedido: 'Passo 3 de 4 · Rever o pedido',
-    AppRoutes.novoPedidoInicio: 'Passo 1 de 4 · O que precisa',
+    AppRoutes.novoPedido: 'Passo 3 de 3 · Rever o pedido',
+    AppRoutes.novoPedidoInicio: 'Passo 1 de 3 · O que precisa',
     // Ecrãs 11 a 22 (Figma v3).
     AppRoutes.codigoSms: 'Introduza o código',
     AppRoutes.registoProfissional: 'Que serviços presta?',
@@ -100,7 +100,7 @@ void main() {
   ) async {
     for (final valor in ['0', '2', 'x', '1%20', '']) {
       await abrir(tester, '${AppRoutes.novoPedido}?novo=$valor');
-      expect(find.text('Passo 3 de 4 · Rever o pedido'), findsOneWidget);
+      expect(find.text('Passo 3 de 3 · Rever o pedido'), findsOneWidget);
     }
   });
 

@@ -9,6 +9,7 @@ import '../../../core/theme/k_icons.dart';
 import '../../../core/theme/k_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/kisalu_repository.dart';
+import '../../../models/estado_pedido.dart';
 import '../../../models/ordenacao_propostas.dart';
 import '../../../models/pedido.dart';
 import '../../../models/proposta.dart';
@@ -96,11 +97,11 @@ class _PedidoDetalheCorpo extends StatelessWidget {
       context: context,
       builder: (dialogo) => AlertDialog(
         title: const Text('Cancelar este pedido?'),
-        content: Text(
-          n == 1
-              ? 'O profissional que enviou proposta vai ser avisado.'
-              : 'Os $n profissionais que enviaram proposta vão ser avisados.',
-        ),
+        content: Text(switch (n) {
+          0 => 'O pedido deixa de aparecer aos profissionais.',
+          1 => 'O profissional que enviou proposta vai ser avisado.',
+          _ => 'Os $n profissionais que enviaram proposta vão ser avisados.',
+        }),
         actions: [
           KTextLink(
             rotulo: 'Manter pedido',
@@ -380,6 +381,18 @@ class _PedidoDetalheCorpo extends StatelessWidget {
                               );
                             },
                           ),
+                        ] else if (pedido.estado == EstadoPedido.novo) ...[
+                          const SizedBox(height: K.s16 + K.s4 / 2),
+                          _AEsperaDePropostas(
+                            onEditar: c.podeEditar
+                                ? () async {
+                                    await context.push(
+                                      AppRoutes.editarPedido(c.pedidoId),
+                                    );
+                                    await c.recarregar();
+                                  }
+                                : null,
+                          ),
                         ],
                       ],
                     ),
@@ -389,6 +402,59 @@ class _PedidoDetalheCorpo extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Pedido NOVO ainda sem propostas: diz que está à espera, em vez de deixar
+/// o ecrã vazio por baixo do cartão.
+class _AEsperaDePropostas extends StatelessWidget {
+  const _AEsperaDePropostas({this.onEditar});
+
+  final VoidCallback? onEditar;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return KCard(
+      plano: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const ExcludeSemantics(
+                child: Icon(
+                  KIcons.relogio,
+                  size: K.icone20,
+                  color: KColors.laranja,
+                ),
+              ),
+              const SizedBox(width: K.s8),
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text('À espera de propostas', style: text.titleMedium),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: K.s8),
+          Text(
+            'Já avisámos os profissionais perto de si. Avisamos quando '
+            'chegar a primeira proposta; normalmente demora poucos minutos.',
+            style: text.bodyMedium!.copyWith(color: KColors.neutro700),
+          ),
+          if (onEditar != null) ...[
+            const SizedBox(height: K.s4),
+            KTextLink(
+              rotulo: 'Editar pedido',
+              icone: KIcons.editar,
+              onPressed: onEditar,
+            ),
+          ],
+        ],
       ),
     );
   }

@@ -65,7 +65,7 @@ void main() {
     await t.pumpWidget(_app(MockKisaluRepository()));
     await t.pumpAndSettle();
     expect(find.text('Novo pedido'), findsOneWidget);
-    expect(find.text('Passo 3 de 4 · Rever o pedido'), findsOneWidget);
+    expect(find.text('Passo 3 de 3 · Rever o pedido'), findsOneWidget);
     expect(find.text('Fuga de água na cozinha'), findsOneWidget);
     expect(find.textContaining('Sem ligação.'), findsOneWidget);
     expect(find.text('Talatona · perto da cantina do Sr. Zé'), findsOneWidget);
@@ -114,7 +114,7 @@ void main() {
       _app(MockKisaluRepository(), passo: PassoNovoPedido.descricao),
     );
     await t.pumpAndSettle();
-    expect(find.text('Passo 1 de 4 · O que precisa'), findsOneWidget);
+    expect(find.text('Passo 1 de 3 · O que precisa'), findsOneWidget);
     await t.tap(find.text('Continuar'));
     await t.pumpAndSettle();
     expect(find.text('Escolha o tipo de serviço.'), findsOneWidget);
@@ -132,23 +132,26 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Canalizador'));
     await t.enterText(
-      find.widgetWithText(TextField, 'Fuga de água na cozinha').first,
+      find.widgetWithText(TextField, 'Ex.: Fuga de água na cozinha').first,
       'Fuga de água',
     );
     await t.enterText(
-      find.widgetWithText(TextField, 'Cano a pingar debaixo do lava-loiça.'),
+      find.widgetWithText(
+        TextField,
+        'Ex.: Cano a pingar debaixo do lava-loiça.',
+      ),
       'Cano a pingar debaixo do lava-loiça.',
     );
     await t.tap(find.text('Continuar'));
     await t.pumpAndSettle();
-    expect(find.text('Passo 2 de 4 · Onde'), findsOneWidget);
+    expect(find.text('Passo 2 de 3 · Onde'), findsOneWidget);
     expect(
       find.text('Ajuda o profissional a encontrar a sua casa.'),
       findsOneWidget,
     );
     await t.tap(find.byIcon(KIcons.voltar));
     await t.pumpAndSettle();
-    expect(find.text('Passo 1 de 4 · O que precisa'), findsOneWidget);
+    expect(find.text('Passo 1 de 3 · O que precisa'), findsOneWidget);
   });
 
   testWidgets('sem overflow com texto a 200 %', (t) async {

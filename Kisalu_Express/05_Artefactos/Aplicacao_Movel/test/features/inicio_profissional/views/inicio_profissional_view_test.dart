@@ -36,7 +36,7 @@ void main() {
       'Disponível para trabalhar',
       'Está a receber pedidos da sua zona.',
       '3',
-      'Pedidos novos',
+      'Novos (1 h)',
       '4,8',
       'Avaliação',
       '126',

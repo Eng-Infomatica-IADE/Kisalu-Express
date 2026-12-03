@@ -43,6 +43,10 @@ class KisaluApp extends StatefulWidget {
 class _KisaluAppState extends State<KisaluApp> {
   late final GoRouter _router = createRouter(
     initialLocation: widget.localInicial,
+    temSessao: switch (_repositorio) {
+      final RestKisaluRepository r => () => r.temSessao,
+      _ => null,
+    },
   );
   late final KisaluRepository _repositorio =
       widget.repository ?? MockKisaluRepository();

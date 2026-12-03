@@ -252,7 +252,7 @@ class _FolhaLegendaState extends State<_FolhaLegenda> {
         KTextField(
           rotulo: 'Legenda (opcional)',
           controller: _legenda,
-          dica: 'Esquentador novo · Talatona',
+          dica: 'Ex.: Esquentador novo · Talatona',
           maxCaracteres: 150,
           erro: _erro,
           onChanged: (_) {

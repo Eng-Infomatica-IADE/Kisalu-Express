@@ -139,7 +139,9 @@ class _Conteudo extends StatelessWidget {
                 Expanded(
                   child: EstatisticaCartao(
                     valor: '${painel.pedidosNovos}',
-                    legenda: 'Pedidos novos',
+                    // A API conta só os publicados há menos de uma hora sem proposta
+                    // dele; a lista por baixo mostra todos os que estão perto.
+                    legenda: 'Novos (1 h)',
                   ),
                 ),
                 const SizedBox(width: K.s12),

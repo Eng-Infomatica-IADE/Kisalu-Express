@@ -60,7 +60,7 @@ class PedidoDetalheCartao extends StatelessWidget {
             ],
           ),
           const SizedBox(height: K.s8 + 1),
-          const PedidoDetalheMapa(),
+          PedidoDetalheMapa(centro: pedido.coordenadas),
         ],
       ),
     );
